@@ -22,6 +22,26 @@ who picks from teammates' branches. When main has something new, the sidebar sho
 your own it fast-forwards; otherwise your Maintainer merges main in next to your work, asks you only the real choices,
 and waits for your Accept (`UPDATE.md`).
 
+### With Claude
+
+Paste this into Claude Code (`claude` in any terminal):
+
+```text
+Install Workstation on this Mac for me.
+1. Check what it needs and install what's missing with Homebrew: Node 22.5 or newer (nvm is fine), tmux, the
+   GitHub CLI signed in (gh auth status; if not, ask me to run `! gh auth login`), Google Chrome, and this
+   claude CLI. Tell me if KwikScout or the claude.ai Slack and Atlassian connectors are missing.
+2. Clone the app and the team plugin:
+   gh repo clone rajath-gokwik/workstation ~/workstation
+   gh repo clone rajath-gokwik/workstation-checkout ~/workstation-teams/checkout
+   If either clone is refused, stop and tell me to ask Rajath for access.
+3. Run ~/workstation/scripts/setup.sh ~/workstation-teams/checkout and fix whatever it reports, then rerun it.
+4. Find my ids for the Setup page: my Jira accountId (Atlassian connector, atlassianUserInfo) and my Slack member
+   id (Slack connector, my own profile). Never print tokens or passwords.
+5. Open http://127.0.0.1:4310/#/setup and tell me exactly what to fill in. Leave Dry run ticked.
+6. Finish with each Setup check and whether it passed.
+```
+
 ### By hand
 
 Needs Node 22.5+ (built-in `node:sqlite`), tmux (`brew install tmux`), a signed-in `claude` CLI on PATH
