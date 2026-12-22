@@ -1,30 +1,34 @@
 # Workstation
 
-Local, single-user console for checkout oncall: work from Jira, #health-channel, #fire-aka-merchant-care and imported
-GitHub issues is grouped into incidents, each worked by an interactive Claude Code session in tmux, and nothing is
-posted in your name without your click. How it works: `DESIGN.md`. Repo rules: `CLAUDE.md`.
+**Your oncall and dev day in one window.** Jira tickets, Slack escalations, code reviews and your own tasks each get a
+real Claude Code session that does the digging, and nothing goes out in your name until you click.
+
+![Home: only what needs you right now](docs/screens/home.png)
+
+## What you get
+
+| Page | What it's for |
+|---|---|
+| **Home** | Only what needs you now: a session waiting, a review to post, a permission to give, a reply to approve |
+| **Issues** | Your oncall queue. Jira and Slack (#health, #fire) merged into incidents, no duplicates |
+| **Incident** | The answer first (what, why, who it hits), with the reply already drafted. Edit, Approve, it posts and reads back |
+| **Tasks** | Named dev sessions from a description or a Jira key; they resume after a shutdown. PRs with CI and Diff |
+| **Reviews** | PRs waiting on you. One click starts a review session; tick the findings you agree with, Post |
+| **Data** | Your databases, read-only on prod, with an assistant that writes the SQL |
+| **Machine** | Keeps your Mac from freezing: sessions wait or pause when memory runs low |
+| **Maintainer** | A Claude Code session that works on Workstation itself: report a problem from any page and it fixes it |
+
+<table>
+<tr><td><img src="docs/screens/issues.png" alt="Issues"></td><td><img src="docs/screens/incident.png" alt="An incident with drafted replies"></td></tr>
+<tr><td align="center"><sub>Issues: Jira and Slack in one queue</sub></td><td align="center"><sub>An incident: the answer and the reply, ready to approve</sub></td></tr>
+<tr><td><img src="docs/screens/session.png" alt="A session asking permission"></td><td><img src="docs/screens/review.png" alt="A code review"></td></tr>
+<tr><td align="center"><sub>Sessions ask before anything in your name: Allow or Deny</sub></td><td align="center"><sub>Reviews: tick the findings, post one GitHub review</sub></td></tr>
+</table>
 
 ## Install
 
-```sh
-gh repo clone rajath-gokwik/workstation ~/workstation
-gh repo clone rajath-gokwik/workstation-checkout ~/workstation-teams/checkout   # your team's plugin
-~/workstation/scripts/setup.sh ~/workstation-teams/checkout
-```
-
-`setup.sh` checks Node/tmux/claude/gh, puts you on your own branch `u/<github-login>` in both clones, builds the CA
-bundle, installs, builds, starts and opens **Setup**. There, fill in your Jira/Slack ids and choose the team plugin
-folder (a dry run until you untick **Dry run**). Then in Chrome: ⋮ › Cast, save and share › **Install Workstation**
-for its own window, Dock icon and badge.
-
-**Your branch.** Change anything with your Maintainer: it commits and pushes to `u/<login>`. `main` is the owner's,
-who picks from teammates' branches. When main has something new, the sidebar shows **Update**: with no changes of
-your own it fast-forwards; otherwise your Maintainer merges main in next to your work, asks you only the real choices,
-and waits for your Accept (`UPDATE.md`).
-
-### With Claude
-
-Paste this into Claude Code (`claude` in any terminal):
+You need access to this repo and to your team's plugin (ask Rajath), and a Mac with Claude Code signed in.
+Open a terminal, run `claude` and paste:
 
 ```text
 Install Workstation on this Mac for me.
@@ -42,24 +46,45 @@ Install Workstation on this Mac for me.
 6. Finish with each Setup check and whether it passed.
 ```
 
-### By hand
+Keep **Dry run** ticked while you try it: nothing gets posted. For its own window and Dock badge, open it in Chrome and
+choose ⋮ › Cast, save and share › **Install Workstation**.
 
-Needs Node 22.5+ (built-in `node:sqlite`), tmux (`brew install tmux`), a signed-in `claude` CLI on PATH
-(`~/.local/bin`) with the KwikScout plugin and the claude.ai Slack + Atlassian connectors, `gh` signed in, and Chrome
-(report PDFs, Jira attachments).
+<details><summary>Install by hand</summary>
 
 ```sh
-# Netskope: npm and the server need the keychain CA bundle on this Mac
-mkdir -p data && chmod 700 data
-security find-certificate -a -p /Library/Keychains/System.keychain > data/ca.pem
-security find-certificate -a -p /System/Library/Keychains/SystemRootCertificates.keychain >> data/ca.pem
-security find-certificate -a -p ~/Library/Keychains/login.keychain-db >> data/ca.pem
-NODE_EXTRA_CA_CERTS=data/ca.pem npm install
+gh repo clone rajath-gokwik/workstation ~/workstation
+gh repo clone rajath-gokwik/workstation-checkout ~/workstation-teams/checkout   # your team's plugin
+~/workstation/scripts/setup.sh ~/workstation-teams/checkout
 ```
 
-`postinstall` restores node-pty's spawn-helper `+x`.
+`setup.sh` checks Node/tmux/claude/gh, puts you on your own branch, builds the CA bundle, installs, builds, starts and
+opens **Setup**. Needs Node 22.5+ (built-in `node:sqlite`), tmux, a signed-in `claude` CLI with the KwikScout plugin
+and the claude.ai Slack + Atlassian connectors, `gh` signed in, and Chrome. On a Mac behind Netskope, npm needs the
+keychain CA bundle: `setup.sh` builds it into `data/ca.pem`.
+</details>
 
-## Run
+## Make it yours
+
+![Maintainer](docs/screens/maintainer.png)
+
+Ask your **Maintainer** for any change: it builds it, tests it and commits to your own branch.
+
+```mermaid
+flowchart LR
+  you["Your Maintainer"] -->|commits| b["u/your-login"]
+  b -->|Review, pick what's good| main["main"]
+  main -->|Update| you
+```
+
+- **Your branch** (`u/<github-login>`) is yours to change. `main` is the owner's, who picks the best of everyone's
+  branches.
+- **Update** appears in the sidebar when main has something new. With no changes of your own it's a plain pull.
+  Otherwise your Maintainer merges main in next to your work, in a separate copy, runs every test, asks you only
+  the real choices and waits for your **Accept** (`UPDATE.md`).
+
+## Reference
+
+### Run
 
 | | |
 |---|---|
@@ -71,7 +96,7 @@ NODE_EXTRA_CA_CERTS=data/ca.pem npm install
 | `npm test` | vitest; claude, tmux, PTYs, gh, the browser and the Keychain are always faked |
 | `npm run build` | typecheck + production UI build into `dist/` |
 
-## Config — `data/config.json`
+### Config — `data/config.json`
 
 Created with defaults on first start (`server/config.ts`); edit and restart.
 
@@ -91,7 +116,7 @@ Created with defaults on first start (`server/config.ts`); edit and restart.
 - `data` (optional): `rowCap` (500), `timeoutSec` (30), `agentRowCap` (50), `tunnelIdleMinutes` (10), `runs.assistant`.
 - `retentionDays` (14), `policy.initTimeoutSec` (60).
 
-## Files
+### Files
 
 - `data/` (git-ignored, chmod 700): `console.db`, `token`, `config.json`, `ca.pem`, `sessions/` (hook settings, MCP
   configs), `feedback/<id>.md`, `reports/<id>/`. Inspect with `sqlite3 -readonly data/console.db`.
