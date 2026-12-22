@@ -27,7 +27,7 @@ real Claude Code session that does the digging, and nothing goes out in your nam
 
 ## Install
 
-You need access to this repo and to your team's plugin (ask Rajath), and a Mac with Claude Code signed in.
+You need a Mac with Claude Code signed in.
 Open a terminal, run `claude` and paste:
 
 ```text
@@ -38,7 +38,6 @@ Install Workstation on this Mac for me.
 2. Clone the app and the team plugin:
    gh repo clone rajath-gokwik/workstation ~/workstation
    gh repo clone rajath-gokwik/workstation-checkout ~/workstation-teams/checkout
-   If either clone is refused, stop and tell me to ask Rajath for access.
 3. Run ~/workstation/scripts/setup.sh ~/workstation-teams/checkout and fix whatever it reports, then rerun it.
 4. Find my ids for the Setup page: my Jira accountId (Atlassian connector, atlassianUserInfo) and my Slack member
    id (Slack connector, my own profile). Never print tokens or passwords.
