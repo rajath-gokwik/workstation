@@ -1,0 +1,96 @@
+{
+  "id": "investigate",
+  "name": "Investigate an item",
+  "sub": "Issue session → findings + reply card",
+  "explains": [
+    "Issue page",
+    "Re-investigate"
+  ],
+  "summary": "Each issue is **one interactive Claude Code session** in tmux (`ws-<key>`), working in `~/oncall-work/issues/<id>/` with full tools — shell, files, browser, MCPs, memory — like your own terminal. It loads the checkout-oncall skill, goes past L1, checks its own output (renders the PDF and reads it back), and calls Workstation's `propose_reply` tool, which puts the findings and the exact reply on the issue page as an approval card. You watch it live (Session view or the real terminal) and can type at any time; **Re-check** types into the same session, so nothing is re-run from scratch.",
+  "lanes": [
+    "server",
+    "store",
+    "tmux",
+    "claude",
+    "skill",
+    "kwikscout",
+    "jira",
+    "ui"
+  ],
+  "steps": [
+    {
+      "from": "server",
+      "to": "store",
+      "label": "Next queued item",
+      "what": "The collector groups new items into incidents (it sees the open ones; a #fire/#health burst in one channel within 30 min joins as a fallback; your own posts never start work). Only an incident's first item is queued — members are answered by its session and the session is told when one joins. The watcher queues new items; up to `sessions.maxParallel` sessions work at once (starting one yourself always goes).",
+      "files": [
+        "server/investigator.ts",
+        "server/sessions/service.ts",
+        "server/incidents.ts"
+      ]
+    },
+    {
+      "from": "server",
+      "to": "tmux",
+      "label": "Start the issue session",
+      "what": "`claude --dangerously-skip-permissions --session-id <uuid>` with Workstation's hook settings and the `workstation` MCP; the first prompt travels in an env var. The issue goes to *investigating*.",
+      "files": [
+        "server/terminals/service.ts",
+        "server/terminals/tmux.ts",
+        "server/sessions/prompts.ts"
+      ],
+      "policy": "PreToolUse hook: one keypress for Jira/Slack writes, git push, gh writes; deny force-push to protected branches"
+    },
+    {
+      "from": "tmux",
+      "to": "claude",
+      "label": "Interactive Claude Code",
+      "what": "The same CLI you use in a terminal. A new folder's trust prompt is answered by Workstation.",
+      "files": [
+        "scripts/session-hook.mjs"
+      ]
+    },
+    {
+      "from": "claude",
+      "to": "skill",
+      "label": "Load checkout-oncall",
+      "what": "Your rules, triage method and writing style; kwikscout:investigate for the record flow.",
+      "files": [
+        "server/sessions/prompts.ts"
+      ]
+    },
+    {
+      "from": "claude",
+      "to": "kwikscout",
+      "label": "Logs, traces, DB, code, probe",
+      "what": "Whatever the issue needs — no read-only walls. Files it writes in its folder show up on the issue page.",
+      "files": [
+        "server/reports.ts"
+      ]
+    },
+    {
+      "from": "claude",
+      "to": "server",
+      "label": "propose_reply",
+      "what": "The findings + exact reply (old contract fields as tool input). Validated; the issue goes to *ready* with an approval card. With `issue: <id>` it proposes a member's reply; `set_status(issue, \"joined\")` marks a member covered by the incident's reply.",
+      "files": [
+        "server/sessions/mcp.ts",
+        "server/contract.ts"
+      ],
+      "failure": [
+        "*Not shown: invalid fields …* — Claude fixes the fields and calls again."
+      ]
+    },
+    {
+      "from": "server",
+      "to": "ui",
+      "label": "Issue page",
+      "dashed": true,
+      "what": "Header (source key → Jira/Slack, state, KwikScout stage), conclusion, reply cards for every item in the incident (Approve all), the incident's items, folded details, files, and the live terminal with Allow/Deny for gated actions.",
+      "files": [
+        "web/src/IssuePage.tsx",
+        "web/src/sessions/SessionView.tsx"
+      ]
+    }
+  ]
+}

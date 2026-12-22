@@ -1,0 +1,121 @@
+/* App shell: destinations-only sidebar + per-page list column (design: sidebar redesign mockups). Same tokens as styles.css. */
+.oc-shell{min-height:100vh;display:flex;background:var(--bg);font-family:var(--sans);font-size:14px;line-height:22px;color:var(--t1)}
+/* The sidebar is sticky, so it is its own layer: z-index 30 keeps it and its usage panel above page content (Atlas map, ≤20), under modals and toasts (60). */
+.oc-side{width:232px;flex:none;box-sizing:border-box;border-right:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;padding:12px 10px;gap:18px;position:sticky;top:0;z-index:30;height:100vh}
+.oc-side-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:18px;margin:0 -4px;padding:0 4px}
+.oc-side-group{display:flex;flex-direction:column;gap:2px}
+.oc-side-group>.label{padding:0 10px 4px}
+.oc-side .nav{box-sizing:border-box}
+.oc-side .nav svg{flex:none}
+.oc-count{margin-left:auto;font-size:12px;line-height:16px;font-weight:500;color:var(--t3)}
+.oc-count.warn{color:var(--warn)}
+.oc-search{height:32px;flex:none;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--t3);display:flex;align-items:center;gap:8px;padding:0 10px;font-size:13px;cursor:pointer;transition:border-color .15s,color .15s}
+.oc-search:hover{color:var(--t2);border-color:#363640}
+.oc-foot{flex:none;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px;position:relative}
+.oc-foot-links{display:flex;gap:4px}
+.oc-foot-link{flex:1;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--t3);text-decoration:none;font-size:12px;line-height:16px}
+.oc-foot-link:hover{color:var(--t1);background:var(--hover)}
+.oc-foot-link.active{color:var(--t1);background:var(--selected)}
+/* Usage panel (#133): opens beside the sidebar footer. */
+.oc-up{position:fixed;left:244px;bottom:12px;width:600px;max-width:calc(100vw - 260px);max-height:calc(100vh - 24px);overflow-y:auto;z-index:40;box-sizing:border-box;padding:18px 20px 14px;display:flex;flex-direction:column;gap:16px;animation:oc-up-in .16s ease-out}
+/* .card.oc-up: .card loads later and would win. Opaque, a lighter edge, and a dim over the page keep the panel apart from it. */
+.card.oc-up{background:var(--surface-2);border-color:var(--line-strong);box-shadow:0 24px 64px rgba(0,0,0,.7),0 0 0 100vmax rgba(5,5,7,.5)}
+@keyframes oc-up-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.oc-up-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.oc-up-title{font-size:15px;line-height:20px;font-weight:600;letter-spacing:-.01em}
+.oc-up-x{height:26px;width:26px;padding:0;justify-content:center;font-size:16px;color:var(--t3)}
+.oc-up-note{font-size:12px;line-height:16px;color:var(--t3)}
+.oc-up-wins{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.oc-up-win{display:flex;flex-direction:column;gap:7px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.oc-up-win-top{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--t2)}
+.oc-up-win-top b{font-size:18px;line-height:22px;font-weight:600;color:var(--t1);font-variant-numeric:tabular-nums}
+.oc-up-bar{height:4px;border-radius:999px;background:var(--line);overflow:hidden}
+.oc-up-bar>span{display:block;height:100%;border-radius:999px;transition:width .4s}
+.oc-up-seg{display:flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:8px;align-self:flex-start;background:var(--surface)}
+.oc-up-seg button{height:26px;padding:0 12px;border:0;border-radius:6px;background:transparent;color:var(--t3);font:inherit;font-size:12px;cursor:pointer}
+.oc-up-seg button:hover{color:var(--t1)}
+.oc-up-seg button.on{background:var(--selected);color:var(--t1)}
+.oc-up-empty{padding:28px 0;text-align:center;font-size:13px;color:var(--t3)}
+.oc-up-hero{display:grid;grid-template-columns:auto auto 1fr;gap:28px;align-items:end}
+.oc-up-big{font-size:28px;line-height:32px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.oc-up-kinds{display:grid;grid-template-columns:auto auto;gap:2px 12px;margin:0;justify-self:end;font-size:12px;line-height:16px}
+.oc-up-kinds dt{color:var(--t3)}
+.oc-up-kinds dd{margin:0;text-align:right;color:var(--t2);font-variant-numeric:tabular-nums}
+.oc-up-chart{display:flex;flex-direction:column;gap:6px}
+.oc-up-chart-head{display:flex;justify-content:space-between;font-size:12px;line-height:16px;color:var(--t3)}
+.oc-up-tip{color:var(--t2);font-variant-numeric:tabular-nums}
+.oc-up-tip b{color:var(--t1);font-weight:600}
+.oc-up-bars{height:96px;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid var(--line-strong)}
+.oc-up-col{flex:1;height:100%;display:flex;align-items:flex-end;cursor:default}
+.oc-up-col>span{display:block;width:100%;border-radius:3px 3px 0 0;transition:height .3s,opacity .15s}
+.oc-up-axis{display:flex;justify-content:space-between;font-size:11px;line-height:14px;color:var(--t3)}
+.oc-up-cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.oc-up-list{display:flex;flex-direction:column;gap:8px;min-width:0}
+.oc-up-h{font-size:12px;line-height:16px;font-weight:600;color:var(--t2)}
+.oc-up-row{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:12px;line-height:16px}
+.oc-up-row-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oc-up-row-val{color:var(--t1);font-variant-numeric:tabular-nums}
+.oc-up-row-bar{grid-column:1/-1;height:3px;border-radius:999px;background:var(--line);overflow:hidden}
+.oc-up-row-bar>span{display:block;height:100%;border-radius:999px;background:var(--accent);opacity:.7}
+.oc-up-foot{border-top:1px solid var(--line);padding-top:10px;font-size:11px;line-height:14px;color:var(--t3)}
+
+/* Page with a list column on the left (Notes). */
+.oc-split{flex:1;display:flex;min-width:0;align-items:stretch}
+.oc-list{width:300px;flex:none;border-right:1px solid var(--line);box-sizing:border-box}
+.oc-list-inner{position:sticky;top:0;max-height:100vh;overflow-y:auto;padding:12px 8px;display:flex;flex-direction:column;gap:2px;box-sizing:border-box}
+.oc-list-head{display:flex;align-items:center;padding:0 8px 8px;gap:8px;min-height:26px}
+.oc-list-group{padding:14px 8px 6px;display:flex;align-items:center}
+.oc-list-add{margin-left:auto;height:26px;border-radius:7px;font-size:12px;padding:0 10px;white-space:nowrap}
+.oc-split-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.oc-li{display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:10px;text-decoration:none;color:var(--t2);transition:background .15s}
+.oc-li:hover{background:var(--hover)}
+.oc-li.active{background:var(--selected)}
+.oc-li-meta{display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;color:var(--t3);min-width:0}
+.oc-li-meta .m{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.oc-li-meta .r{margin-left:auto;flex:none;white-space:nowrap}
+.oc-li-title{font-size:14px;line-height:20px;color:var(--t2);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.oc-li:hover .oc-li-title,.oc-li.active .oc-li-title{color:var(--t1)}
+.oc-li.dim .oc-li-title{color:var(--t3)}
+.oc-list-gact{margin-left:auto;background:none;border:0;padding:0;font:inherit;font-size:11px;text-transform:none;letter-spacing:0;color:var(--t3);cursor:pointer}
+.oc-list-head .oc-list-gact + .oc-list-add{margin-left:8px}
+.oc-list-gact:hover{color:var(--t1)}
+.oc-li-wrap{position:relative}
+.oc-li-wrap .oc-li{padding-right:32px}
+.oc-li-del{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:24px;height:24px;opacity:0;transition:opacity .12s}
+.oc-li-wrap:hover .oc-li-del,.oc-li-del:focus-visible{opacity:1}
+@media (hover:none){.oc-li-del{opacity:.7}}
+.oc-li-none{padding:6px 10px;font-size:13px;line-height:20px;color:var(--t3)}
+
+@media (max-width:900px){
+  .oc-split{flex-direction:column}
+  .oc-list{width:auto;border-right:0;border-bottom:1px solid var(--line)}
+  .oc-list-inner{position:static;max-height:36vh}
+}
+@media (max-width:720px){
+  .oc-shell{flex-direction:column}
+  .oc-side{width:auto;height:auto;position:static;border-right:0;border-bottom:1px solid var(--line)}
+  .oc-side-scroll{overflow:visible}
+}
+.oc-shell>div>header .btn{white-space:nowrap;flex:none}
+.oc-usage{display:flex;flex-direction:column;gap:5px;padding:8px 10px;border-radius:8px;border:1px solid transparent;background:transparent;cursor:pointer;width:100%;box-sizing:border-box;transition:border-color .15s,background .15s}
+.oc-usage:hover,.oc-usage[aria-expanded="true"]{border-color:var(--line);background:var(--hover)}
+.oc-urow{display:grid;grid-template-columns:30px 1fr 34px;align-items:center;gap:8px;font-size:11px;line-height:14px}
+.oc-urow-label{color:var(--t3);text-align:left}
+.oc-urow-bar{height:3px;border-radius:2px;background:var(--line);overflow:hidden}
+.oc-urow-bar>span{display:block;height:100%;border-radius:2px;transition:width .3s}
+.oc-urow-val{text-align:right;font-variant-numeric:tabular-nums}
+.oc-awake{display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;border-radius:6px;border:1px solid rgba(240,179,90,.35);background:rgba(240,179,90,.08);color:#F0B35A;font-size:12px;line-height:16px;text-decoration:none}
+.oc-awake:hover{background:rgba(240,179,90,.14)}
+.oc-awake-dot{width:6px;height:6px;border-radius:50%;background:#F0B35A;flex:none}
+
+.oc-side .nav.oc-pin{text-decoration:none;height:28px;padding-left:34px;font-size:12px;color:var(--t2);gap:8px}
+
+.oc-update{display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;border-radius:6px;border:1px solid rgba(110,168,254,.35);background:rgba(110,168,254,.08);color:#9DC2FF;font:inherit;font-size:12px;line-height:16px;cursor:pointer;text-align:left;min-width:0}
+.oc-update:hover{background:rgba(110,168,254,.14)}
+.oc-update:disabled{cursor:default;opacity:.8}
+.oc-update-dot{width:6px;height:6px;border-radius:50%;background:#9DC2FF;flex:none}
+.oc-update-n{margin-left:auto;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oc-upcard{padding:10px 20px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px;font-size:13px}
+.oc-upcard-head{display:flex;align-items:center;gap:10px;min-width:0}
+.oc-upcard-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px 24px;max-height:180px;overflow-y:auto}
+.oc-upcard-li{padding:3px 0;color:var(--t2);line-height:18px}

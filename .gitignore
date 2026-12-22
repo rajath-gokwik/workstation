@@ -1,0 +1,8 @@
+node_modules
+dist/
+/data/
+agent-cwd/
+*.log
+.DS_Store
+.claude/worktrees/
+.update/

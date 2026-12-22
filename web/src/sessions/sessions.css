@@ -1,0 +1,114 @@
+.ses-card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--surface);min-height:420px;height:min(78vh,900px);overflow:hidden}
+.ses-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:32px;text-align:center;min-height:160px;height:auto}
+.ses-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex:none;flex-wrap:wrap}
+.ses-dot{width:7px;height:7px;border-radius:50%;flex:none;display:inline-block}
+.ses-term{flex:1;min-height:0;background:#050506;padding:6px;display:flex}
+.ses-term>*{flex:1;min-width:0}
+.ses-gate{border-top:1px solid rgba(240,179,90,.45);background:rgba(240,179,90,.06);padding:10px 14px;display:flex;flex-direction:column;gap:8px;flex:none}
+.ses-gate-input{margin:0;max-height:180px;overflow:auto;font-family:var(--mono);font-size:12px;line-height:18px;color:var(--t1);background:#060608;border:1px solid var(--line);border-radius:6px;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.ses-prs{display:flex;flex-direction:column;gap:2px;padding:6px 12px;border-bottom:1px solid var(--line);flex:none;background:var(--surface-2)}
+.ses-pr{display:flex;align-items:center;gap:12px;font-size:12px;line-height:22px;min-width:0}
+.ses-pr a{flex:1;min-width:0;color:var(--t1);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ses-pr a:hover{text-decoration:underline}
+.ses-pr-fold{background:none;border:0;padding:0;cursor:pointer;text-align:left;font:inherit;font-size:12px}
+.ses-pr-fold:hover span{color:var(--t1)}
+.ses-test{display:flex;align-items:center;gap:12px;font-size:12px;line-height:22px;padding:6px 12px;border-bottom:1px solid var(--line);flex:none;background:var(--surface-2)}
+
+/* Diff dialog: diff2html's dark scheme on the console's surfaces. */
+.ses-diff { max-height: 72vh; overflow: auto; font-size: 12px; }
+.ses-diff .d2h-dark-color-scheme { background: transparent; }
+.ses-diff .d2h-file-wrapper { border-color: var(--line, #26262B); margin-bottom: 14px; }
+.ses-diff .d2h-file-list-wrapper { margin-bottom: 14px; }
+
+/* Review card (review sessions) */
+/* Review sessions: the review beside the terminal; it scrolls, its Post bar stays at the bottom. */
+.ses-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.ses-split > * { min-width: 0; }
+.ses-split-one { grid-template-columns: 1fr; }
+.ses-review { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); font-size: 13px; }
+.ses-review-tabs { display: flex; gap: 4px; padding: 8px 12px 0; border-bottom: 1px solid var(--line); flex: none; min-width: 0; }
+.ses-review-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--t2); font: inherit; font-size: 12px; padding: 4px 8px 8px; cursor: pointer; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); }
+.ses-review-tabs button i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: var(--t3); }
+.ses-review-tabs button i.ready { background: var(--acc, #8E95FF); }
+.ses-review-tabs button i.posted { background: #5BD49A; }
+.ses-review-tabs button.on { color: var(--t1); border-bottom-color: var(--acc, #8E95FF); }
+.ses-review-meta { display: flex; align-items: center; gap: 12px; padding: 10px 16px 0; flex: none; font-size: 12px; color: var(--t3); white-space: nowrap; }
+.ses-review-meta a { color: var(--t3); text-decoration: none; }
+.ses-review-meta a:hover { color: var(--t1); }
+.ses-review-body { flex: 1; min-height: 0; overflow: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 16px; }
+.ses-review-label { font-size: 11px; color: var(--t3); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+.ses-review-text { width: 100%; box-sizing: border-box; resize: none; overflow: hidden; background: transparent; color: var(--t1); border: 1px solid transparent; border-radius: 6px; padding: 4px 6px; margin: 0 -6px; font: inherit; font-size: 13px; line-height: 20px; }
+.ses-review-text:hover { border-color: var(--line); }
+.ses-review-text:focus { border-color: var(--line2); background: var(--bg); outline: none; }
+.ses-finding { display: flex; gap: 10px; align-items: flex-start; padding-top: 12px; border-top: 1px solid var(--line); }
+.ses-finding:first-of-type { border-top: 0; padding-top: 0; }
+.ses-finding input { margin-top: 3px; }
+
+/* Verdict colours: Approve green, Request changes amber, Comment neutral (the chip and the post button share them). */
+.v-APPROVE { --v: 91, 212, 154; }
+.v-REQUEST_CHANGES { --v: 240, 179, 90; }
+.v-COMMENT { --v: 170, 170, 182; }
+.ses-verdict { display: flex; gap: 6px; flex-wrap: wrap; }
+.ses-verdict button { background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--t2); font-size: 12px; height: 26px; padding: 0 12px; cursor: pointer; white-space: nowrap; }
+.ses-verdict button:hover { color: var(--t1); border-color: #33333C; }
+.ses-verdict button.on { color: rgb(var(--v)); background: rgba(var(--v), .12); border-color: rgba(var(--v), .45); font-weight: 500; }
+.ses-review-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--line); flex: none; font-size: 12px; color: var(--t3); }
+.ses-review-foot a { text-decoration: none; }
+.ses-review-foot .btn { white-space: nowrap; }
+.ses-post { height: 28px; padding: 0 14px; border-radius: 7px; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer; color: rgb(var(--v)); background: rgba(var(--v), .14); border: 1px solid rgba(var(--v), .4); }
+.ses-post:hover:not(:disabled) { background: rgba(var(--v), .22); }
+.ses-post:disabled { opacity: .5; cursor: default; }/* Route strip: the team's way to prod, where this session's PRs are, and the gate waiting on you. */
+.ses-route{display:inline-flex;align-items:center;gap:0;min-width:0;overflow-x:auto}
+.ses-route-step{display:inline-flex;align-items:center}
+.ses-route-line{width:14px;height:1.5px;background:var(--line-strong);margin:0 4px}
+.ses-route-line.done{background:var(--accent)}
+.ses-route-stop{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.ses-route-stop[role=button]{cursor:pointer}
+.ses-route-stop .dot{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--line-strong);background:var(--bg);flex:none}
+.ses-route-stop.done .dot{background:var(--accent);border-color:var(--accent)}
+.ses-route-stop.now .dot{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.ses-route-stop.wait .dot{background:#F0B35A;border-color:#F0B35A;box-shadow:0 0 0 3px rgba(240,179,90,.18)}
+.ses-route-stop .name{font-size:12px;color:var(--t3)}
+.ses-route-stop.done .name{color:var(--t2)}
+.ses-route-stop.now .name,.ses-route-stop.wait .name{color:var(--t1);font-weight:600}
+.ses-route-stop .ok{font-size:11px;color:#5BD49A}
+.ses-chip{height:24px;padding:0 8px;border-radius:6px;border:1px solid var(--line);background:none;color:var(--t2);font-size:12px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap;text-decoration:none}
+.ses-chip:hover,.ses-chip[aria-expanded=true]{background:var(--surface-2);color:var(--t1)}
+.ses-chip.warn{border-color:rgba(240,179,90,.5);color:#F0B35A}
+.ses-yourstep{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 16px;background:rgba(240,179,90,.10);border-bottom:1px solid rgba(240,179,90,.35);font-size:13px;flex:none}
+.ses-yourstep strong{color:#F0B35A;font-size:12px}
+.ses-yourstep a{margin-left:auto;font-size:12px}
+.ses-sent{display:flex;align-items:flex-start;gap:10px;padding:6px 16px;max-height:160px;overflow:auto;border-bottom:1px solid var(--line);font-size:12px;color:var(--t2);flex:none}
+@media (prefers-reduced-motion:no-preference){.ses-route-stop.wait .dot{animation:ses-route-pulse 1.6s ease-in-out infinite}}
+@keyframes ses-route-pulse{50%{box-shadow:0 0 0 8px rgba(240,179,90,0)}}
+/* Review flow diff (today vs with the PR). */
+.ses-flow { display: flex; flex-direction: column; gap: 8px; }
+.ses-flow .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; text-transform: none; letter-spacing: 0; }
+.ses-flow .seg button { background: none; border: 0; color: var(--t3); font-size: 12px; padding: 3px 10px; cursor: pointer; }
+.ses-flow .seg button.on { background: var(--selected); color: var(--t1); }
+.ses-flow-key { text-transform: none; letter-spacing: 0; }
+.ses-flow-what { font-size: 13px; line-height: 20px; color: var(--t2); }
+.ses-flow-what b { color: var(--t1); font-weight: 500; }
+.ses-flow-what .ch { margin: 0 6px; font-size: 11px; padding: 0 6px; border-radius: 999px; }
+.ses-flow-what .ch.added { color: #5BD49A; background: rgba(91,212,154,.12); }
+.ses-flow-what .ch.changed { color: #F0B35A; background: rgba(240,179,90,.12); }
+.ses-flow-what .ch.removed { color: #F26B6B; background: rgba(242,107,107,.12); }
+@media (max-width:700px){.ses-card:has(.ses-review){height:auto}.ses-split:has(.ses-review){grid-template-columns:1fr;grid-template-rows:70vh 360px}.ses-review{border-right:0;border-bottom:1px solid var(--line)}}
+.ses-flow .seg button { white-space: nowrap; }
+/* Tasks page (TasksBoard) */
+.tasks{padding:18px 28px 40px;display:flex;flex-direction:column;gap:22px;max-width:1200px}
+.tasks section{display:flex;flex-direction:column;gap:6px}
+.task-h{margin:0 0 4px;font-size:11px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--t3)}
+.task-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px} /* auto-fit: a few pinned cards share the row (PM #35) */
+.task-card{border:1px solid var(--line-strong);border-radius:10px;background:var(--surface-2);padding:12px 14px;display:flex;flex-direction:column;gap:8px;cursor:pointer;min-width:0}
+.task-card:hover{border-color:var(--t3)}
+.task-row:hover{background:var(--hover)}
+.task-row{display:grid;grid-template-columns:10px 130px minmax(0,1fr) auto 26px 26px;gap:12px;align-items:center;padding:8px 12px;border-radius:8px;border:1px solid var(--line);font-size:13px;cursor:pointer}
+.task-row[data-dim]{opacity:.6}
+.task-star{font-size:14px;color:var(--t3);width:26px;height:26px}
+.task-star[data-on]{color:var(--warn)}
+.task-del{color:var(--t3);width:26px;height:26px;opacity:0}
+.task-row:hover .task-del,.task-del:focus-visible{opacity:1}
+.task-fold{background:none;border:0;padding:4px 0;font:inherit;font-size:12px;color:var(--t3);cursor:pointer;text-align:left}
+@media (max-width:700px){.tasks{padding:14px}.task-row{grid-template-columns:10px minmax(0,1fr) auto 26px 26px}.task-row>.mono{display:none}}

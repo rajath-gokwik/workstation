@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workstation design</title>
+<style>
+/* VOICE work: a design review read like the console's own Guide
+   IDEA the app itself: its sidebar is the map, its flows are lane diagrams with a step inspector
+   PICTURE the Workstation frame with every section clickable; sequence diagrams per flow
+   COLOUR the console's dark theme: near-black ground, indigo accent, green/amber for existing/changing
+   TYPE system SF (the console's own), mono for paths
+   LAYOUT tabs across the top; picture left, inspector right; stacked below 760px */
+:root{color-scheme:dark;--bg:#09090B;--s1:#0E0E11;--s2:#131317;--hov:#17171C;--sel:#1C1C22;--line:#1E1E24;--line2:#2B2B33;--t1:#F2F2F4;--t2:#B4B4BC;--t3:#8C8C96;--acc:#8E95FF;--accs:rgba(142,149,255,.13);--ok:#5BD49A;--warn:#F0B35A;--bad:#F26B6B;--sans:-apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif;--mono:'SF Mono',ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--t1);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 48px}
+h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;margin:0 0 6px}
+.lead{color:var(--t2);margin:0 0 18px;max-width:70ch}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.tabs a{color:var(--t3);text-decoration:none;padding:10px 12px;border-bottom:2px solid transparent;font-weight:500}
+.tabs a:hover{color:var(--t1)}
+.tabs a.on{color:var(--t1);border-color:var(--acc)}
+.view{display:none}.view.on{display:block}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:16px}
+.insp{position:sticky;top:12px}
+.insp h3{margin:2px 0 8px;font-size:18px}
+.insp p{margin:0 0 10px;color:var(--t2)}
+.lbl{font-size:12px;color:var(--t3);margin:12px 0 3px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--t2)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.new{background:var(--acc)}.chg{background:var(--warn)}.same{background:var(--ok)}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.frame{display:grid;grid-template-columns:190px minmax(0,1fr);border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--s1);min-height:380px}
+@media(max-width:520px){.frame{grid-template-columns:minmax(0,1fr)}}
+.side{background:#0B0B0E;border-right:1px solid var(--line);padding:12px 8px;display:flex;flex-direction:column;gap:2px}
+.side .brand{font-weight:600;padding:4px 10px 12px}
+.side button{all:unset;display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;color:var(--t2);cursor:pointer;min-height:20px}
+.side button:hover{background:var(--hov);color:var(--t1)}
+.side button.on{background:var(--sel);color:var(--t1)}
+.side button:focus-visible{outline:2px solid var(--acc)}
+.side .sep{flex:1;min-height:16px}
+.side small{color:var(--t3);padding:0 10px;font-size:11.5px}
+.mainp{padding:18px;display:flex;flex-direction:column;gap:12px}
+.mainp .sum{color:var(--t2)}
+.mainp .big{font-size:22px;font-weight:600}
+.mainp ul{margin:0;padding-left:18px;color:var(--t2)}
+.flowpick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.flowpick button{all:unset;cursor:pointer;padding:6px 11px;border-radius:999px;border:1px solid var(--line2);color:var(--t2);font-size:13.5px;display:inline-flex;gap:6px;align-items:center}
+.flowpick button.on{background:var(--accs);border-color:var(--acc);color:var(--t1)}
+.seq{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:linear-gradient(180deg,#0B0B0E,#08080A)}
+.seq svg{display:block}
+.seq g.st{cursor:pointer}
+.nav{display:flex;gap:8px;margin-top:12px}
+.btn{all:unset;cursor:pointer;padding:7px 12px;border-radius:7px;border:1px solid var(--line2);color:var(--t1);font-size:13px}
+.btn:hover{background:var(--hov)}
+.kbd{font-family:var(--mono);font-size:11px;padding:0 5px;border-radius:4px;border:1px solid var(--line2);color:var(--t3)}
+.layers{display:flex;flex-direction:column;gap:8px}
+.layer{all:unset;cursor:pointer;display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:center;padding:14px 16px;border-radius:10px;border:1px solid var(--line);background:var(--s1)}
+.layer:hover{background:var(--hov)}
+.layer.on{border-color:var(--acc);background:var(--accs)}
+.layer b{font-size:15px}.layer span{color:var(--t2)}
+.ladder{counter-reset:q;list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+.ladder li{counter-increment:q;display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;background:var(--s2)}
+.ladder li::before{content:counter(q);width:22px;height:22px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;font-size:12px;color:var(--t3)}
+.ladder li em{font-style:normal;color:var(--acc);font-size:13px;white-space:nowrap}
+.road{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;align-items:stretch}
+@media(max-width:760px){.road{grid-template-columns:minmax(0,1fr)}}
+.ms{position:relative;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--s1);margin:0 18px 0 0}
+.ms.now{border-color:var(--acc);background:var(--accs)}
+.ms h4{margin:0 0 2px;font-size:15px}.ms .when{font-size:12px;color:var(--t3);margin-bottom:8px}
+.ms ul{margin:0;padding-left:16px;color:var(--t2);font-size:14px}
+.ms .gate{margin-top:12px;font-size:12.5px;color:var(--warn);display:flex;gap:6px}
+.ms .gate::before{content:'';width:9px;height:9px;transform:rotate(45deg);border:1.5px solid var(--warn);margin-top:4px;flex:none}
+@media(max-width:760px){.ms{margin:0 0 12px}}
+.mk{border:1px solid var(--line2);border-radius:10px;background:#0B0B0E;padding:12px;display:flex;flex-direction:column;gap:7px;font-size:13px}
+.mk .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-weight:600}
+.mk .r{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:7px;background:var(--s2);flex-wrap:wrap}
+.mk .r .grow{flex:1;color:var(--t2)}
+.mk .t{font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line2);color:var(--t2);white-space:nowrap}
+.mk .b{font-size:11.5px;padding:2px 8px;border-radius:6px;border:1px solid var(--line2);color:var(--t1);white-space:nowrap}
+.mk .b.p{background:var(--acc);border-color:var(--acc);color:#0B0B10}
+.mk .term{background:#060608;border-radius:7px;padding:9px;font-family:var(--mono);font-size:11.5px;color:var(--t3);min-height:54px}
+.mk .cols{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px}
+@media(max-width:520px){.mk .cols{grid-template-columns:minmax(0,1fr)}}
+.mk .meter{height:6px;border-radius:3px;background:var(--line2);overflow:hidden}.mk .meter i{display:block;height:100%}
+.mk .ok{color:var(--ok)}.mk .bad{color:var(--bad)}.mk .wn{color:var(--warn)}
+.spec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:600px){.spec{grid-template-columns:minmax(0,1fr)}}
+.spec div{background:var(--s2);border-radius:8px;padding:10px 12px}
+.spec ul{margin:4px 0 0;padding-left:16px;color:var(--t2);font-size:13.5px}
+.spec b{font-size:12px;color:var(--t3);font-weight:500}
+.side button.sub{padding-left:28px;font-size:13.5px}
+.ov{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ov>div{padding:11px 14px;border-top:1px solid var(--line)}
+.ov>div:nth-child(-n+2){border-top:0;color:var(--t3);font-size:12.5px}
+.ov .pair{font-weight:600}
+.ov .pair span{color:var(--t3);font-weight:400}
+@media(max-width:600px){.ov{grid-template-columns:minmax(0,1fr)}.ov>div:nth-child(2){display:none}.ov>div:not(.pair){border-top:0;padding-top:0;color:var(--t2)}}
+.qs{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.q{display:grid;grid-template-columns:200px minmax(0,1fr) 110px;gap:12px;padding:10px 14px;border-top:1px solid var(--line);align-items:baseline}
+.q:first-child{border-top:0}
+.q b{font-weight:600}.q span{color:var(--t2);font-size:14px}
+.q .ans{font-size:12.5px;color:var(--ok);text-align:right}
+.q.open .ans{color:var(--warn)}
+@media(max-width:600px){.q{grid-template-columns:minmax(0,1fr)}.q .ans{text-align:left}}
+code{font-family:var(--mono);font-size:12.5px;color:var(--t2);overflow-wrap:anywhere}
+h2{font-size:15px;color:var(--t3);font-weight:500;margin:22px 0 10px}
+@media(prefers-reduced-motion:no-preference){.seq g.st rect.hl{transition:opacity .15s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Workstation</h1>
+  <p class="lead">The oncall console, opened up for any GoKwik developer. Every piece of work is a Claude Code session. Workstation adds what a terminal can't: approve before anything goes out in your name, read-back after, and one place to see what needs you.</p>
+  <nav class="tabs" id="tabs">
+    <a href="#map">App map</a><a href="#flows">Flows</a><a href="#overlaps">Overlaps</a><a href="#layers">Knowledge layers</a><a href="#roadmap">Build order</a><a href="#decisions">Decisions</a>
+  </nav>
+
+  <section class="view" id="v-map">
+    <div class="legend"><span class="chip"><i class="dot new"></i>New</span><span class="chip"><i class="dot chg"></i>Changes</span><span class="chip"><i class="dot same"></i>Stays as is</span></div>
+    <div class="frame">
+      <div class="side" id="side"></div>
+      <div class="mainp" id="secview"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-flows">
+    <div class="flowpick" id="flowpick"></div>
+    <div class="two">
+      <div><div class="seq" id="seq"></div><div class="nav"><button class="btn" id="prev">← Prev</button><button class="btn" id="next">Next →</button><span style="color:var(--t3);font-size:12px;align-self:center"><span class="kbd">←</span> <span class="kbd">→</span> to step</span></div></div>
+      <div class="card insp" id="stepview"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-overlaps">
+    <p class="lead">Every item has one owning page. Other pages only point to it, so nothing is shown twice with different numbers.</p>
+    <div class="ov" id="ov"><div>Looks like a duplicate</div><div>Decision</div></div>
+  </section>
+
+  <section class="view" id="v-layers">
+    <div class="two">
+      <div class="layers" id="layers"></div>
+      <div class="card insp" id="layerview"></div>
+    </div>
+    <h2>Where does a rule go? First yes wins.</h2>
+    <ol class="ladder">
+      <li>About how the app behaves?<em>App code or config</em></li>
+      <li>True for anyone at GoKwik?<em>KwikScout</em></li>
+      <li>True for anyone on the team?<em>Team plugin</em></li>
+      <li>True for anyone in this repo?<em>Repo</em></li>
+      <li>True because this person prefers it?<em>Personal</em></li>
+    </ol>
+    <h2>When layers disagree</h2>
+    <p class="lead">Safety rules (gates, read-back, prod read-only) can't be overridden. Then org beats team, team beats personal. Personal changes style and pacing, never facts.</p>
+  </section>
+
+  <section class="view" id="v-roadmap">
+    <div class="road" id="road"></div>
+  </section>
+
+  <section class="view" id="v-decisions">
+    <p class="lead">Settled 6–9 Dec. Two are left for M3; nothing else needs deciding before building.</p>
+    <div class="qs" id="qs"></div>
+  </section>
+</div>
+<script>
+{
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ST = { new: 'New', chg: 'Changes', same: 'Stays as is' };
+
+const R = (tag, text, btns, primary) => `<div class="r"><span class="t">${tag}</span><span class="grow">${text}</span>${(btns || []).map((b, i) => `<span class="b ${i === 0 && primary ? 'p' : ''}">${b}</span>`).join('')}</div>`;
+const sections = [
+  { id: 'home', name: 'Home', st: 'new', sum: 'Your inbox: only what needs you now. Every row opens the page that owns it.',
+    mock: `<div class="hd"><span>Needs you · 6</span><span class="t">newest first</span></div>${R('Gate', 'Session #14 wants to run gh pr comment', ['Allow', 'Deny'], 1)}${R('Reply', 'CHECKOUT-30604 reply ready', ['Open card'])}${R('Review', 'api.getkwik.co #812: review requested', ['Open'])}${R('CI', 'PR #4411 checks failing', ['Open session'])}${R('Test', 'Session #12 test failed at step 6', ['Open'])}${R('Machine', 'Memory pressure yellow: 2 idle sessions stopped', ['Open'])}`,
+    shows: ['Gates, reply cards that are ready, failed or partial, review requests, failing CI, failed tests, sessions waiting on you, machine warnings', 'One row per item, newest first; the sidebar badge is the row count'],
+    actions: ['Allow or Deny a gate in place', 'Anything else opens its owning page'],
+    empty: 'Nothing needs you, and when the last item was cleared.',
+    done: ['A row disappears as soon as it is resolved on its owning page', 'The Issues page loses its own "needs you" headline'] },
+  { id: 'issues', name: 'Issues', st: 'chg', sum: 'Owns every issue and incident: the full list, filters and history.',
+    mock: `<div class="hd"><span>Issues</span><span><span class="t">Open</span> <span class="t">Waiting</span> <span class="t">Done</span> <span class="t">All</span></span></div>${R('ready', 'CHECKOUT-30604 · Coupon via Shopify cart not shown', [])}${R('investigating', 'health · One8 · checkout drop  +3 in incident', [])}${R('waiting', 'CHECKOUT-30651 · fix in review', [])}`,
+    shows: ['All issues with state chips; incidents with +N members', 'Search and four filters: Open, Waiting, Done, All'],
+    actions: ['Open an issue: reply card, files, KwikScout stage, terminal (as today)'],
+    empty: 'No sources yet: Connect a source · Import a GitHub link.',
+    done: ['Sources, statuses, channels and prompts come from config and the team plugin, not code', 'Errors show as toasts, not alert()'] },
+  { label: 'Sessions' },
+  { id: 'task', name: 'Session · task', st: 'chg', sub: true, flow: 'test', sum: 'A Jira ticket, GitHub finding or description, worked in a Claude Code session.',
+    mock: `<div class="hd"><span>CHECKOUT-30449 · expiring tokens</span><span><span class="b">Diff</span> <span class="b p">Test</span> <span class="b">Fresh start</span> <span class="b">Stop</span> <span class="b">Mark done</span></span></div>${R('PR', 'merchant-srv #902 · CI <span class="ok">passing</span> · review pending', [])}${R('Test', '<span class="ok">✓ branch ✓ deploy ✓ host ✓ order</span> <span class="bad">✗ logs</span>', ['GIF', 'Report', 'Attach to ticket', 'Retest'])}<div class="term">❯ claude · live terminal</div>`,
+    shows: ['Status, PR strip with CI, test result strip, live terminal', 'Diff: the uncommitted and unpushed changes, side by side, before you allow a push'],
+    actions: ['Test runs the team recipe; the click approves its one /deploy comment', 'Attach to ticket: the test screenshots go on the Jira ticket through the approval card', 'Fresh start (writes a handoff, starts a new conversation), Stop, Mark done'],
+    empty: 'No PR or test yet: those strips stay hidden. No local changes: Diff is greyed out.',
+    done: ['Test runs checkout’s recipe end to end, to a placed COD order', 'The report is saved in the session folder'] },
+  { id: 'rev', name: 'Session · review', st: 'new', sub: true, flow: 'review', sum: 'A PR someone asked you to review. Your own PRs stay GitHub-only.',
+    mock: `<div class="hd"><span>Review · api.getkwik.co #812</span><span class="b">Open review page</span></div>${R('☑', 'High · discount guard skipped for gift cards · cart.ts:214', [])}${R('☑', 'Medium · new wrapper beside the existing service · discount.ts:40', [])}${R('☐', 'Nit · log on the success path · apply.ts:88', [])}<div class="r"><span class="grow">Verdict</span><span class="b">Approve</span><span class="b p">Request changes</span><span class="b">Comment</span><span class="b p">Post review</span></div><div class="term">❯ claude · live terminal</div>`,
+    shows: ['Link to the published review page', 'Review card: findings with tick boxes and editable wording, plus the verdict'],
+    actions: ['Post review: the executor posts inline comments and the verdict, then reads them back', 'New commits trigger a re-review of just the change'],
+    empty: 'While the session works: "Reviewing…" with the terminal.',
+    done: ['The review on GitHub matches the approved card exactly', 'The session closes when the PR merges or closes'] },
+  { id: 'prs', name: 'PRs & designs', st: 'new', sum: 'Every recent PR in one table, with its design or review page.',
+    mock: `<div class="hd"><span>PRs · last 30 days</span></div>${R('open', 'merchant-srv #902 · CI <span class="ok">✓</span> · session #12', ['Design'])}${R('review', 'api.getkwik.co #812 · CI <span class="wn">running</span> · session #15', ['Review page'])}${R('merged', 'gokwik.pdp #377 · session #9', ['Design'])}`,
+    shows: ['Repo, PR, state, CI, review state, owning session, linked page', 'Open PRs first, then merged; last 30 days'],
+    actions: ['Open the PR on GitHub, its session, or its page'],
+    empty: 'No PRs in the last 30 days.',
+    done: ['Sessions register the pages they publish, so every design or review page shows on its PR', 'Same data as the session’s PR strip'] },
+  { id: 'notes', name: 'Notes', st: 'new', flow: 'notes', sum: 'Your own notes: a list on the left, a Markdown editor with live preview on the right.',
+    mock: `<div class="cols"><div class="mk" style="padding:8px;gap:5px"><span class="t">Search</span><span>Workstation ideas</span><span style="color:var(--t2)">CHECKOUT-30604</span><span style="color:var(--t2)">Deploy steps</span><span class="b">+ New  ⌘⇧N</span></div><div class="mk" style="padding:10px"><div class="hd"><span># Workstation ideas</span></div><div style="color:var(--t2)">- test button per task<br>- PM agent cadence</div><div style="text-align:right"><span class="b">Send to session ▾</span></div></div></div>`,
+    shows: ['Most recently edited first'],
+    actions: ['New (⌘⇧N from any page), search, Send to session', 'Sessions read notes through a notes tool and write only when you ask'],
+    empty: 'No notes yet: ⌘⇧N from anywhere.',
+    done: ['Plain .md files in a local folder, git-versioned and autosaved', 'Still correct when opened in any other editor'] },
+  { id: 'machine', name: 'Machine', st: 'new', flow: 'machine', sum: 'Keeps the laptop from freezing, and shows what happened when it did.',
+    mock: `<div class="r"><span class="grow">Memory pressure</span><span class="wn">yellow</span></div><div class="meter"><i style="width:72%;background:var(--warn)"></i></div><div class="r"><span class="grow">Swap 3.1 GB · Workstation 4.2 GB</span></div>${R('App', 'Chrome · 3.8 GB', ['Quit'])}${R('Leftover', 'node dev server from session #9 (stopped)', ['Kill'])}${R('Recorder', 'Last freeze 11:42: Chrome 6.1 GB, 4 Claude sessions', ['Open'])}`,
+    shows: ['Memory pressure and swap, sampled every 30 s without sudo', 'Heavy apps, leftover processes, the freeze recorder (24 h)'],
+    actions: ['Quit and Kill: always behind a confirm', 'No confirm, automatic: stopping idle Workstation sessions and its own leftover processes'],
+    empty: 'All green: nothing to flag.',
+    done: ['At yellow pressure, no new sessions start and the longest-idle ones stop first', 'The footer memory meter opens this page'] },
+  { id: 'data', name: 'Data', st: 'same', sum: 'Database sources, Keychain passwords, prod read-only twice.',
+    mock: `<div class="hd"><span>Data</span></div>${R('prod', 'checkout replica · Postgres · read-only', [])}${R('sandbox', 'dev Redis · sessions can write', [])}`,
+    shows: ['Unchanged'], actions: ['Unchanged'], empty: 'Unchanged.', done: ['The source form says sessions can write to sandbox and local sources'] },
+  { sep: true },
+  { id: 'maint', name: 'Maintainer', st: 'chg', flow: 'pm', sum: 'Everything about improving Workstation itself: one queue, then the Maintainer builds it.',
+    mock: `<div class="hd"><span>Maintainer</span><span class="t">next pass in 9 days</span></div>${R('Feedback', '#61 Guide freezes on open', ['Fix'])}${R('PM', 'Move identity into per-user config', ['Accept', 'Reject'], 1)}${R('Feedback', 'Restart wording unclear', ['Fix'])}<div class="term">❯ claude · Workstation repo</div>`,
+    shows: ['One queue: feedback reports (yours, automatic, later teammates’) and PM agent proposals', 'The Maintainer’s live terminal on the Workstation repo'],
+    actions: ['Fix types a feedback item into the Maintainer', 'Accept turns a PM proposal into work; Reject drops it', 'The floating Report a problem button stays on every page'],
+    empty: 'Queue empty.',
+    done: ['The separate PM agent and Feedback pages are gone', 'The PM agent runs after each milestone and never answers gates, approves, posts or starts sessions on real issues'] },
+];
+
+const flows = [
+  { id: 'review', name: 'Code review', st: 'new', lanes: ['GitHub', 'Workstation', 'Review session', 'You'], steps: [
+    [0, 1, 'Review requested', 'The watcher picks up PRs where you are a requested reviewer, or you paste a link. Your own PRs stay GitHub-only.'],
+    [1, 2, 'Start in a worktree', 'A Code review session opens with the PR checked out in its own worktree, so your checkout is untouched.'],
+    [2, 0, 'Read PR, ticket, diff', 'Reads the description, the linked Jira ticket and the diff; runs the relevant tests when cheap.'],
+    [2, 1, 'Publish review page', 'Design changes: an old-vs-new flow explorer. Single PRs: comparison with existing patterns, ticket-link check, findings with file:line, suggested verdict.'],
+    [1, 3, 'Review card', 'Findings with tick boxes and editable wording; Approve, Request changes or Comment.'],
+    [3, 1, 'Approve', 'Hash-bound: the exact findings and verdict you approved, nothing else.'],
+    [1, 0, 'Post review', 'Inline comments plus the verdict, posted by the executor.'],
+    [0, 1, 'Read back', 'Done only when GitHub shows the review.'],
+    [0, 2, 'New commits', 'A re-review covers just the change. The session ends when the PR merges or closes.'],
+  ] },
+  { id: 'test', name: 'Test button', st: 'new', lanes: ['You', 'Task session', 'GitHub', 'Dev env', 'Chrome'], steps: [
+    [0, 1, 'Click Test', 'On any task session. The recipe comes from the team plugin; checkout’s is today’s dev-env.md.'],
+    [1, 2, 'Build deploy branch', 'For checkout: dev_deploy = releases/stable + what is on dev + your commits.'],
+    [1, 2, '/deploy <colour>', 'The team’s deploy command on the PR. Your Test click approves exactly this one comment (hash-bound), so no extra keypress.'],
+    [2, 3, 'Bot deploys', 'Jenkins feature-deploy, 4–7 min. Only a Deployed reply after this comment counts.'],
+    [3, 1, 'Deployed, host answers', 'Checks the colour host responds before testing.'],
+    [1, 4, 'Run test plan', 'On the test store, through to the team’s outcome (checkout: a placed COD order), recording a GIF.'],
+    [4, 1, 'Result', 'Pass or fail per step, with request ids.'],
+    [1, 3, 'Check logs', 'Looks up the run’s request ids in the logs.'],
+    [1, 0, 'Result strip', 'Pass/fail per step, the GIF, the report in the session folder, Retest.'],
+  ] },
+  { id: 'pm', name: 'PM agent pass', st: 'new', lanes: ['Workstation', 'PM agent', 'Chrome', 'You', 'Maintainer'], steps: [
+    [0, 1, 'Pass due', 'After a milestone ships, and with the Maintainer’s two-weekly pass.'],
+    [1, 2, 'Walk every flow', 'In the running app, test data only. Never answers a gate, approves, posts or starts sessions on real issues.'],
+    [1, 0, 'Read signals', 'Feedback queue, PRs & designs page, which pages get used.'],
+    [1, 3, 'Proposals in the queue', 'Ranked by impact, with evidence, in the Maintainer’s queue.'],
+    [3, 4, 'Accept', 'An accepted proposal becomes Maintainer work; Reject drops it.'],
+    [4, 0, 'Fix and ship', 'Test, build, restart; the feedback item closes.'],
+  ] },
+  { id: 'notes', name: 'Notes', st: 'new', lanes: ['You', 'Workstation', 'Notes folder', 'Session'], steps: [
+    [0, 1, 'Quick capture', 'A shortcut or ⌘K Note, from any page.'],
+    [1, 2, 'Saved as .md', 'Linked to the issue or session you were on; versioned in a local git repo.'],
+    [0, 3, 'Send to session', 'Pastes the note into a session.'],
+    [3, 2, 'Search and read', 'Through a notes tool; writes only when you ask.'],
+  ] },
+  { id: 'machine', name: 'Machine care', st: 'new', lanes: ['Mac', 'Workstation', 'Sessions', 'You'], steps: [
+    [0, 1, 'Sample every 30 s', 'Memory pressure, swap, top apps. No sudo.'],
+    [1, 3, 'Flags', 'Heavy apps, leftover processes, too many live sessions.'],
+    [3, 1, 'Confirm a fix', 'Quit an app or kill a leftover. Always behind a confirm.'],
+    [0, 1, 'Pressure turns yellow', 'Before the Mac stalls.'],
+    [1, 2, 'Stop idle sessions', 'Longest-idle first; no new starts until it clears.'],
+    [1, 3, 'After a freeze', 'The recorder shows what was using memory just before it (24 h kept).'],
+  ] },
+];
+
+const layers = [
+  { id: 'app', name: 'App core', hold: 'Mechanics only: sessions, gates, cards, read-back, incidents, data, notes, machine.', where: 'Workstation repo + your config', ex: 'Gate rules, executor, the Test button' },
+  { id: 'org', name: 'KwikScout', hold: 'Facts true across GoKwik.', where: 'Catalog, central docs, service wikis (prod behaviour)', ex: 'Service owners, datastores, how merchant-srv fails' },
+  { id: 'team', name: 'Team plugin', hold: 'How one team works.', where: 'e.g. checkout-team plugin', ex: 'CHECKOUT open statuses, #health-channel, dev_deploy recipe, reply style' },
+  { id: 'repo', name: 'Repo', hold: 'How to work in this code.', where: 'The repo’s CLAUDE.md and .claude/skills', ex: 'Build and test commands, conventions' },
+  { id: 'me', name: 'Personal', hold: 'How you want things shown and done.', where: '~/.claude/CLAUDE.md — every session reads it', ex: 'Visual pages, not docs; short; agree the approach before pushing' },
+];
+
+const road = [
+  { name: 'M1 · Daily dev work', when: 'Start now', now: true, items: ['Code review flow', 'Test button + Attach to ticket', 'Diff button', 'PRs & designs page'], gate: '5 real reviews and 5 test runs' },
+  { name: 'M2 · Overview, calm laptop', when: 'Next', items: ['Home', 'Machine + freeze recorder', 'Notes', 'PM agent, first pass'], gate: 'A week with no freeze' },
+  { name: 'M3 · Ready for teammates', when: 'Then', items: ['Identity, sources, paths into config', 'Checkout knowledge into a team plugin', 'Setup page, dry-run by default', 'Rename'], gate: 'Fresh install passes on a second Mac' },
+  { name: 'M4 · First teammates', when: 'Last', items: ['2–3 GoKwik developers', 'Shared feedback, one-command updates'], gate: 'Still used daily after 4 weeks' },
+];
+
+const overlaps = [
+  ['Home', 'Issues', 'Home lists only issues that need you, and links to them. Issues owns the full list and history; its own "needs you" headline goes.'],
+  ['Home gates', 'Session gate', 'One gate, two places to answer it. Answering in either clears both.'],
+  ['Session PR strip', 'PRs page', 'Same data. A session shows its own PRs; the PRs page lists all of them with their pages.'],
+  ['Footer memory meter', 'Machine', 'The meter is a glance; clicking it opens Machine, which owns everything about the laptop.'],
+  ['PM agent, Feedback', 'Maintainer', 'One page. Feedback reports and PM proposals share the Maintainer’s queue.'],
+  ['Review card', 'Reply card', 'Same approval and executor, different target: a GitHub review instead of a Jira or Slack reply.'],
+  ['Notes', 'Personal layer', 'Notes are yours; Claude doesn’t write them unless asked. Preferences Claude learns go to ~/.claude/CLAUDE.md.'],
+];
+const qs = [
+  ['Your own code before a push', 'Diff button on the task session; after the push, GitHub as before.', 1],
+  ['Notes layout', 'A list on the left, a Markdown editor with live preview on the right.', 1],
+  ['Review page', 'Only for PRs others ask you to review. Your own PRs stay GitHub-only.', 1],
+  ['Test and the deploy gate', 'A Test click approves exactly its one /deploy comment; other comments still ask.', 1],
+  ['Codex sessions', 'Not now. Claude Code only; Codex stays the reviewer. Revisit after M4.', 1],
+  ['Notes written by sessions', 'Only when you ask.', 1],
+  ['Machine fixes without a confirm', 'Only Workstation’s own: idle sessions and its own leftover processes. Everything else asks.', 1],
+  ['Overlaps', 'One owning page per item; Home only links to it.', 1],
+  ['Name and audience', 'Workstation, GoKwik-internal only.', 1],
+  ['One improvement page', 'PM agent and Feedback merge into the Maintainer page: one queue above its terminal.', 1],
+  ['Machine scope', 'Memory only. Disk cleanup can come later.', 1],
+  ['Cut for now', 'Cost per session, auto-pause display, audit log, PR filters, pinned and linked notes.', 1],
+  ['Hosting for teammates', 'Local: each developer runs their own copy (scripts/setup.sh from a folder copy). Ask before other teams install it.', 1],
+  ['First teammates', 'Decide at M3.', 0],
+];
+
+
+// ---- tabs (hash routing)
+const views = ['map', 'flows', 'overlaps', 'layers', 'roadmap', 'decisions'];
+const show = () => {
+  let h = (location.hash || '#map').slice(1);
+  if (h.startsWith('map-')) { secSel = h.slice(4); renderSide(); h = 'map'; }
+  const v = views.includes(h) ? h : 'map';
+  for (const x of views) document.getElementById('v-' + x).classList.toggle('on', x === v);
+  for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.getAttribute('href') === '#' + v);
+  if (v === 'flows') drawSeq();
+};
+addEventListener('hashchange', show);
+
+// ---- map
+let secSel = 'home';
+const side = document.getElementById('side');
+const renderSide = () => {
+  side.innerHTML = '<div class="brand">Workstation</div>' + sections.map((s) => s.sep ? '<div class="sep"></div><small>Footer</small>' : s.label ? `<button disabled style="cursor:default"><i class="dot" style="background:transparent;border:1px solid var(--line2)"></i>${esc(s.label)}</button>` :
+    `<button data-id="${s.id}" class="${s.id === secSel ? 'on' : ''} ${s.sub ? 'sub' : ''}"><i class="dot ${s.st}"></i>${esc(s.name)}</button>`).join('');
+  const s = sections.find((x) => x.id === secSel);
+  const li = (a) => `<ul>${a.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  document.getElementById('secview').innerHTML = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="chip"><i class="dot ${s.st}"></i>${ST[s.st]}</span>${s.flow ? `<button class="btn" data-flow="${s.flow}">See the flow →</button>` : ''}</div>
+    <div class="big">${esc(s.name)}</div><div class="sum">${esc(s.sum)}</div>
+    <div class="mk">${s.mock}</div>
+    <div class="spec"><div><b>Shows</b>${li(s.shows)}</div><div><b>Actions</b>${li(s.actions)}</div><div><b>Empty</b><ul><li>${esc(s.empty)}</li></ul></div><div><b>Done when</b>${li(s.done)}</div></div>`;
+};
+side.addEventListener('click', (e) => { const b = e.target.closest('button[data-id]'); if (b) { secSel = b.dataset.id; renderSide(); } });
+document.getElementById('secview').addEventListener('click', (e) => { const b = e.target.closest('[data-flow]'); if (b) { flowSel = b.dataset.flow; stepSel = 0; renderPick(); location.hash = 'flows'; } });
+
+// ---- flows
+let flowSel = 'review', stepSel = 0;
+const LC = ['#8E95FF', '#5BD49A', '#F0B35A', '#6FC3F2', '#E58BD0'];
+const renderPick = () => {
+  document.getElementById('flowpick').innerHTML = flows.map((f) => `<button data-f="${f.id}" class="${f.id === flowSel ? 'on' : ''}">${esc(f.name)}</button>`).join('');
+};
+document.getElementById('flowpick').addEventListener('click', (e) => { const b = e.target.closest('button[data-f]'); if (b) { flowSel = b.dataset.f; stepSel = 0; renderPick(); drawSeq(); } });
+const seq = document.getElementById('seq');
+const drawSeq = () => {
+  const f = flows.find((x) => x.id === flowSel);
+  const n = f.lanes.length, padL = 70, padR = 70;
+  const avail = Math.max(seq.clientWidth || 640, 360);
+  const colW = Math.max(110, Math.min(200, Math.floor((avail - padL - padR) / Math.max(1, n - 1))));
+  const W = padL + padR + colW * (n - 1), ROW = 46, TOP = 64, H = TOP + f.steps.length * ROW + 14;
+  const X = (i) => padL + colW * i;
+  const boxW = Math.min(124, colW - 10);
+  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(f.name)} flow"><defs>${f.lanes.map((_, i) => `<marker id="ah${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${LC[i]}"/></marker>`).join('')}</defs>`;
+  f.lanes.forEach((l, i) => {
+    s += `<line x1="${X(i)}" y1="44" x2="${X(i)}" y2="${H - 8}" stroke="#2B2B33" stroke-dasharray="3 4"/>`;
+    s += `<rect x="${X(i) - boxW / 2}" y="10" width="${boxW}" height="30" rx="8" fill="#111116" stroke="${LC[i]}" stroke-opacity=".6"/><text x="${X(i)}" y="29.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#E6E6EA">${esc(l)}</text>`;
+  });
+  f.steps.forEach(([a, b, label], i) => {
+    const y = TOP + i * ROW + 26, x1 = X(a), x2 = X(b), dir = x2 > x1 ? 1 : -1, on = i === stepSel;
+    s += `<g class="st" data-i="${i}"><rect class="hl" x="4" y="${y - 30}" width="${W - 8}" height="${ROW - 4}" rx="7" fill="${on ? 'rgba(142,149,255,.12)' : 'transparent'}"/>`;
+    s += `<text x="10" y="${y - 6}" font-size="11" fill="#8C8C96">${i + 1}</text>`;
+    s += `<line x1="${x1 + dir * 4}" y1="${y}" x2="${x2 - dir * 6}" y2="${y}" stroke="${LC[a]}" stroke-width="${on ? 2.2 : 1.5}" marker-end="url(#ah${a})"/>`;
+    s += `<text x="${(x1 + x2) / 2}" y="${y - 8}" text-anchor="middle" font-size="12.5" fill="${on ? '#F2F2F4' : '#B4B4BC'}" font-weight="${on ? 600 : 400}" style="paint-order:stroke;stroke:#0A0A0D;stroke-width:4px">${esc(label)}</text></g>`;
+  });
+  seq.innerHTML = s + '</svg>';
+  const [a, b, label, detail] = f.steps[stepSel];
+  document.getElementById('stepview').innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip"><i class="dot" style="background:${LC[a]}"></i>${esc(f.lanes[a])}</span><span style="color:var(--t3)">→</span><span class="chip"><i class="dot" style="background:${LC[b]}"></i>${esc(f.lanes[b])}</span></div>
+    <div class="lbl">Step ${stepSel + 1} of ${f.steps.length} · ${esc(f.name)}</div><h3>${esc(label)}</h3><p>${esc(detail)}</p>`;
+};
+seq.addEventListener('click', (e) => { const g = e.target.closest('g.st'); if (g) { stepSel = +g.dataset.i; drawSeq(); } });
+const step = (d) => { const f = flows.find((x) => x.id === flowSel); stepSel = Math.max(0, Math.min(f.steps.length - 1, stepSel + d)); drawSeq(); };
+document.getElementById('prev').onclick = () => step(-1);
+document.getElementById('next').onclick = () => step(1);
+addEventListener('keydown', (e) => { if (!document.getElementById('v-flows').classList.contains('on')) return; if (e.key === 'ArrowRight' || e.key === 'j') step(1); if (e.key === 'ArrowLeft' || e.key === 'k') step(-1); });
+const seqRO = new ResizeObserver(() => { if (document.getElementById('v-flows').classList.contains('on')) drawSeq(); });
+seqRO.observe(seq);
+
+// ---- layers
+let laySel = 'me';
+const renderLayers = () => {
+  document.getElementById('layers').innerHTML = layers.map((l, i) => `<button class="layer ${l.id === laySel ? 'on' : ''}" data-l="${l.id}"><b>${i}. ${esc(l.name)}</b><span>${esc(l.hold)}</span></button>`).join('');
+  const l = layers.find((x) => x.id === laySel);
+  document.getElementById('layerview').innerHTML = `<h3>${esc(l.name)}</h3><p>${esc(l.hold)}</p><div class="lbl">Lives in</div><div>${esc(l.where)}</div><div class="lbl">Examples</div><div>${esc(l.ex)}</div>`;
+};
+document.getElementById('layers').addEventListener('click', (e) => { const b = e.target.closest('[data-l]'); if (b) { laySel = b.dataset.l; renderLayers(); } });
+
+// ---- roadmap, review, questions
+document.getElementById('road').innerHTML = road.map((m) => `<div class="ms ${m.now ? 'now' : ''}"><h4>${esc(m.name)}</h4><div class="when">${esc(m.when)}</div><ul>${m.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="gate">Gate: ${esc(m.gate)}</div></div>`).join('');
+document.getElementById('qs').innerHTML = qs.map(([t, d, done]) => `<div class="q ${done ? '' : 'open'}"><b>${esc(t)}</b><span>${esc(d)}</span><div class="ans">${done ? 'Decided' : 'Open until M3'}</div></div>`).join('');
+document.getElementById('ov').innerHTML += overlaps.map(([a, b, d]) => `<div class="pair">${esc(a)} <span>vs</span> ${esc(b)}</div><div>${esc(d)}</div>`).join('');
+
+renderSide(); renderPick(); renderLayers(); show();
+}
+</script>
+</body>
+</html>

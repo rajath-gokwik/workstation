@@ -1,0 +1,460 @@
+{
+  "nodes": [
+    {
+      "id": "ui",
+      "label": "Browser UI",
+      "sub": "React · Vite",
+      "x": 100,
+      "y": 300,
+      "status": "ui",
+      "what": "The page you are looking at, served by the server with the per-install bearer token injected. One shared event socket (`/ws/events`) keeps every page live; sessions refresh on hook events.",
+      "files": [
+        "web/src/App.tsx",
+        "web/src/shell/Sidebar.tsx",
+        "web/src/api.ts",
+        "web/src/IssuesList.tsx",
+        "web/src/IssuePage.tsx",
+        "web/src/guide/GuidePage.tsx",
+        "web/src/palette/Palette.tsx"
+      ],
+      "config": [],
+      "guards": [
+        "Markdown from Claude is sanitised (marked + DOMPurify)",
+        "Nothing is posted without a button you clicked"
+      ],
+      "guide": "#/guide/flows/investigate"
+    },
+    {
+      "id": "server",
+      "label": "Server",
+      "sub": "Fastify · 127.0.0.1:4310",
+      "x": 320,
+      "y": 300,
+      "status": "server",
+      "what": "Node 22 + TypeScript (tsx). Owns the store, the watcher, the investigation queue, the executor, sessions (tmux) and their hook/MCP endpoints, data sources and the Guide. Binds 127.0.0.1 only; every API call needs the bearer token.",
+      "files": [
+        "server/index.ts",
+        "server/app.ts",
+        "server/engine.ts",
+        "server/lock.ts",
+        "scripts/restart.sh"
+      ],
+      "config": [
+        "port",
+        "claudeBin",
+        "retentionDays"
+      ],
+      "guards": [
+        "Binds 127.0.0.1 only; any other Host header → 421 (DNS rebinding)",
+        "Every /api call needs the bearer token in data/token",
+        "data/ is chmod 700, files umask 077"
+      ]
+    },
+    {
+      "id": "store",
+      "label": "SQLite store",
+      "sub": "data/console.db",
+      "x": 320,
+      "y": 520,
+      "status": "store",
+      "what": "Issues, approvals, the executor's posting log, runs, cursors, sessions (terminals table) and data sources in SQLite (`data/console.db`). Issue state moves are compare-and-set through the transition table.",
+      "files": [
+        "server/store.ts",
+        "server/states.ts"
+      ],
+      "config": [
+        "retentionDays"
+      ],
+      "guards": [
+        "Illegal state moves throw",
+        "Raw excerpts and raw output dropped after retentionDays"
+      ],
+      "guide": "#/guide/states"
+    },
+    {
+      "id": "terminals",
+      "label": "Sessions (tmux)",
+      "sub": "tmux · xterm.js",
+      "x": 320,
+      "y": 90,
+      "status": "terminals",
+      "what": "Every issue session and every session on the Sessions page is interactive Claude Code (or a shell) in tmux `ws-<slug>`, started with a known Claude session id and resumed with --resume after a stop, crash or reboot. The hook (scripts/session-hook.mjs) asks for one keypress before actions in your name; the workstation MCP takes replies, status and PR links.",
+      "files": [
+        "server/terminals/tmux.ts",
+        "server/terminals/service.ts",
+        "server/terminals/bridge.ts",
+        "server/terminals/routes.ts",
+        "web/src/sessions/SessionPage.tsx",
+        "web/src/terminals/XTerm.tsx"
+      ],
+      "config": [],
+      "guards": [
+        "WebSocket needs the token, loopback Host only",
+        "tmux only via execFile argv and exact-match targets"
+      ],
+      "guide": "#/guide/flows/dev-task"
+    },
+    {
+      "id": "feedback",
+      "label": "Feedback",
+      "sub": "data/feedback",
+      "x": 100,
+      "y": 520,
+      "status": "feedback",
+      "what": "Report a problem from any page; context is attached automatically. \"Fix with Maintainer\" sends it to the pinned dev terminal.",
+      "files": [
+        "server/feedback/service.ts",
+        "server/feedback/routes.ts",
+        "server/feedback/redact.ts",
+        "web/src/feedback/FeedbackPage.tsx",
+        "web/src/feedback/ReportButton.tsx",
+        "scripts/feedback.sh"
+      ],
+      "config": [],
+      "guards": [
+        "Context is redacted (phones, emails, tokens)"
+      ]
+    },
+    {
+      "id": "watcher",
+      "label": "Watcher",
+      "sub": "collector ticks",
+      "x": 545,
+      "y": 70,
+      "status": "watcher",
+      "what": "Off by default and after every restart. On: one collector run every `watcher.intervalMinutes`; Refresh runs one tick regardless. Dedupes, advances per-source cursors, closes tickets that left the Jira filter, queues investigations.",
+      "files": [
+        "server/watcher.ts",
+        "server/prompts.ts"
+      ],
+      "config": [
+        "watcher.intervalMinutes",
+        "watcher.maxNewInvestigationsPerTick",
+        "watcher.slackInitialLookbackHours",
+        "guards.fiveHourPauseAt",
+        "guards.consoleSevenDayShareMax"
+      ],
+      "guards": [
+        "Pauses with a banner on any source error or connector sign-out",
+        "Pauses at the usage guard before running anything"
+      ],
+      "guide": "#/guide/flows/watcher-tick"
+    },
+    {
+      "id": "investigator",
+      "label": "Investigation queue",
+      "sub": "one at a time",
+      "x": 545,
+      "y": 160,
+      "status": "investigator",
+      "what": "Queues new items from the watcher and starts one issue session each (up to `sessions.maxParallel` working at once; the rest wait). The session is interactive Claude Code in `~/oncall-work/issues/<id>/` with the checkout-oncall skill; it calls propose_reply when the reply is ready.",
+      "files": [
+        "server/investigator.ts",
+        "server/contract.ts",
+        "server/prompts.ts"
+      ],
+      "config": [
+        "sessions.maxParallel",
+        "sessions.workRoot"
+      ],
+      "guards": [],
+      "guide": "#/guide/flows/investigate"
+    },
+    {
+      "id": "executor",
+      "label": "Executor",
+      "sub": "approvals",
+      "x": 545,
+      "y": 250,
+      "status": "executor",
+      "what": "Turns an approval into the exact Jira/Slack calls. **Dry run unless `executor.live`**: it then only records the calls. Live: one claude run per step with exactly one tool, judged by the tool result and an independent read-back.",
+      "files": [
+        "server/executor.ts",
+        "server/recovery.ts"
+      ],
+      "config": [
+        "executor.live",
+        "runs.executor"
+      ],
+      "guards": [
+        "Approval bound to a hash of action, target, text and investigation version",
+        "Exactly one call with exactly the planned input",
+        "Interrupted mid-action → Check by hand, never retried"
+      ],
+      "guide": "#/guide/flows/approve-post"
+    },
+    {
+      "id": "wrapup",
+      "label": "Wrap-up",
+      "sub": "grade + skill update",
+      "x": 545,
+      "y": 340,
+      "what": "When an issue is done, the wrap-up prompt is typed into its session: grade the KwikScout investigation on L1, update the checkout-oncall skill, commit. Dev sessions update checkout-dev when done.",
+      "files": [
+        "server/wrapup.ts",
+        "server/team.ts"
+      ],
+      "config": [
+        "skillDir"
+      ],
+      "guards": [],
+      "guide": "#/guide/flows/wrap-up"
+    },
+    {
+      "id": "data",
+      "label": "Data sources",
+      "sub": "guarded queries",
+      "x": 545,
+      "y": 520,
+      "status": "data",
+      "what": "Plain English → query → guarded run against personal databases you add.",
+      "files": [
+        "server/data/service.ts",
+        "server/data/guard.ts",
+        "server/data/mcp.ts",
+        "server/data/assistant.ts",
+        "web/src/data/DataHome.tsx",
+        "web/src/data/DataSourcePage.tsx"
+      ],
+      "config": [],
+      "guards": [
+        "Prod is read-only, enforced in the server and the session",
+        "Row cap and timeout on every query",
+        "Passwords only in the Keychain"
+      ]
+    },
+    {
+      "id": "policy",
+      "label": "Tool policy",
+      "sub": "exact allowlist",
+      "x": 775,
+      "y": 110,
+      "status": "policy",
+      "what": "A tiny haiku run at startup resolves the read-only tool inventory for the collector; every tool must be on the exact allowlist or headless runs are refused until a passing check. Sessions are not affected.",
+      "files": [
+        "server/toolPolicy.ts",
+        "server/runs.ts",
+        "server/claude.ts"
+      ],
+      "config": [
+        "policy.initTimeoutSec",
+        "runs.check"
+      ],
+      "guards": [
+        "Unknown or denied tools fail closed",
+        "No inventory within initTimeoutSec fails closed"
+      ]
+    },
+    {
+      "id": "claude",
+      "label": "claude -p runs",
+      "sub": "headless Claude Code",
+      "x": 775,
+      "y": 250,
+      "status": "runs",
+      "what": "The headless `claude -p --output-format stream-json` runs (collector, executor steps, the startup tool check, the data assistant, the review queue's board read), each in its own process group with your login, plugins, connectors and skills. Usage windows are read from each run's rate_limit_event.",
+      "files": [
+        "server/claude.ts",
+        "server/runs.ts",
+        "server/usage.ts"
+      ],
+      "config": [
+        "claudeBin",
+        "runs.collector"
+      ],
+      "guards": [
+        "Per-run timeout and max turns",
+        "Shutdown stops and awaits every process group",
+        "Orphans from a previous instance are reaped at start"
+      ]
+    },
+    {
+      "id": "skill",
+      "label": "checkout-oncall skill",
+      "sub": "~/.claude/skills · git",
+      "x": 775,
+      "y": 420,
+      "what": "The oncall knowledge: how to triage, query, write and close. Investigations load it; wrap-ups improve it and commit each change to its local git repo.",
+      "files": [],
+      "config": [
+        "skillDir"
+      ],
+      "guards": [
+        "No secrets or customer PII in the skill"
+      ],
+      "guide": "#/guide/flows/wrap-up"
+    },
+    {
+      "id": "kwikscout",
+      "label": "KwikScout",
+      "sub": "MCP · reads",
+      "x": 1000,
+      "y": 110,
+      "status": "kwikscout",
+      "what": "db, signoz, apis, shopify, atlassian, knowledge and ops servers. Read tools plus investigation bookkeeping (reserve/resume/record); proposals are denied, grading is wrap-up only.",
+      "files": [
+        "server/toolPolicy.ts"
+      ],
+      "config": [],
+      "guards": [
+        "Exact tool names on the allowlist — no namespace wildcards"
+      ],
+      "guide": "#/guide/flows/investigate"
+    },
+    {
+      "id": "slack",
+      "label": "Slack",
+      "sub": "claude.ai connector",
+      "x": 1000,
+      "y": 220,
+      "status": "slack",
+      "what": "#health-channel and #fire-aka-merchant-care are read by the collector. Replies go out only through an approval.",
+      "files": [
+        "server/watcher.ts",
+        "server/executor.ts"
+      ],
+      "config": [],
+      "guards": [
+        "Every send/draft/schedule/canvas tool removed from read-only"
+      ],
+      "guide": "#/guide/troubleshooting/connector-signed-out"
+    },
+    {
+      "id": "jira",
+      "label": "Jira",
+      "sub": "claude.ai connector",
+      "x": 1000,
+      "y": 330,
+      "status": "jira",
+      "what": "The CHECKOUT open oncall filter is read every tick. Comments, transitions and resolutions happen only through an approval, in jira.md order.",
+      "files": [
+        "server/prompts.ts",
+        "server/executor.ts"
+      ],
+      "config": [],
+      "guards": [],
+      "guide": "#/guide/flows/approve-post"
+    },
+    {
+      "id": "dbs",
+      "label": "Your databases",
+      "sub": "Keychain creds · SSH",
+      "x": 1000,
+      "y": 520,
+      "what": "Personal data sources reached with real drivers (optionally through an SSH tunnel). Claude sees the schema, never the credentials.",
+      "files": [
+        "server/data/drivers/index.ts",
+        "server/data/keychain.ts",
+        "server/data/tunnel.ts",
+        "server/data/mask.ts"
+      ],
+      "config": [],
+      "guards": [
+        "Prod rejects writes even if typed by hand",
+        "Results masked before Claude sees them"
+      ]
+    }
+  ],
+  "edges": [
+    [
+      "ui",
+      "server",
+      "REST + WebSocket"
+    ],
+    [
+      "ui",
+      "terminals",
+      "WebSocket"
+    ],
+    [
+      "server",
+      "terminals",
+      "PTY"
+    ],
+    [
+      "feedback",
+      "server",
+      "reports"
+    ],
+    [
+      "server",
+      "store",
+      "SQL"
+    ],
+    [
+      "server",
+      "watcher"
+    ],
+    [
+      "server",
+      "investigator"
+    ],
+    [
+      "server",
+      "executor"
+    ],
+    [
+      "server",
+      "wrapup"
+    ],
+    [
+      "server",
+      "data"
+    ],
+    [
+      "watcher",
+      "claude",
+      "collector"
+    ],
+    [
+      "investigator",
+      "claude",
+      "read-only"
+    ],
+    [
+      "executor",
+      "claude",
+      "one tool"
+    ],
+    [
+      "wrapup",
+      "claude",
+      "skill-scoped"
+    ],
+    [
+      "policy",
+      "claude",
+      "checks init"
+    ],
+    [
+      "claude",
+      "kwikscout",
+      "MCP"
+    ],
+    [
+      "claude",
+      "slack",
+      "reads"
+    ],
+    [
+      "claude",
+      "jira",
+      "reads"
+    ],
+    [
+      "claude",
+      "skill",
+      "loads"
+    ],
+    [
+      "wrapup",
+      "skill",
+      "commits"
+    ],
+    [
+      "data",
+      "dbs",
+      "guarded"
+    ]
+  ]
+}

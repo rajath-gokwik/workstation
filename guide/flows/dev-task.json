@@ -1,0 +1,94 @@
+{
+  "id": "dev-task",
+  "name": "Session & dev work",
+  "sub": "New session \u2192 work in the repo \u2192 PRs on GitHub \u2192 done",
+  "explains": [
+    "Sessions",
+    "Session page",
+    "Update dev skill"
+  ],
+  "summary": "A **session** is interactive Claude Code (or a shell) in a folder. Give it a Jira key or a description and it starts the work with the checkout-dev workflow: understand, branch/worktree, change, test. Pushes and `gh pr create` take one keypress. When the PRs are open it calls `report_prs`: they open in your browser and the session page shows their state and CI. Review happens on GitHub; type into the session to address comments. All PRs merged (or **Mark done**) \u2192 done, and the session updates the checkout-dev skill.",
+  "lanes": [
+    "you",
+    "ui",
+    "server",
+    "store",
+    "tmux",
+    "claude",
+    "git",
+    "devskill"
+  ],
+  "steps": [
+    {
+      "from": "you",
+      "to": "ui",
+      "label": "Sessions + : folder, optional what-to-do",
+      "what": "A Jira key or link in the description (or name) is read first. No description = a plain Claude session.",
+      "files": [
+        "web/src/sessions/NewSessionDialog.tsx",
+        "server/sessions/routes.ts"
+      ],
+      "failure": [
+        "*folder must be inside your home folder*"
+      ]
+    },
+    {
+      "from": "ui",
+      "to": "server",
+      "label": "POST /api/sessions",
+      "what": "A sessions row (terminals table) with the note and Jira key, and its tmux session.",
+      "files": [
+        "server/sessions/service.ts",
+        "server/terminals/service.ts"
+      ]
+    },
+    {
+      "from": "server",
+      "to": "tmux",
+      "label": "Start the session",
+      "what": "Interactive Claude Code in the folder with the Workstation hook and the `workstation` MCP (report_prs, console_feedback).",
+      "files": [
+        "server/sessions/service.ts",
+        "server/sessions/prompts.ts"
+      ]
+    },
+    {
+      "from": "claude",
+      "to": "git",
+      "label": "Branch, change, test, commit",
+      "what": "Full tools. A plain `git push` runs; a force-push and gh writes (merge, close, comment, review) show a one-keypress prompt (answer on the page or in the terminal). Pushes from ~/oncall-console are refused.",
+      "files": [
+        "scripts/session-hook.mjs"
+      ]
+    },
+    {
+      "from": "claude",
+      "to": "server",
+      "label": "report_prs",
+      "what": "PR URLs \u2192 stored on the session; new ones open in your browser.",
+      "files": [
+        "server/sessions/mcp.ts",
+        "server/sessions/service.ts"
+      ]
+    },
+    {
+      "from": "server",
+      "to": "ui",
+      "label": "PR state + CI",
+      "dashed": true,
+      "what": "`gh pr view --json` every 3 minutes while PRs are open. All merged \u2192 done.",
+      "files": [
+        "web/src/sessions/SessionPage.tsx"
+      ]
+    },
+    {
+      "from": "claude",
+      "to": "devskill",
+      "label": "Update checkout-dev",
+      "what": "On done the session reviews what it learned about your dev workflow and commits to the skill repo.",
+      "files": [
+        "server/team.ts"
+      ]
+    }
+  ]
+}

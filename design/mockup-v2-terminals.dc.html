@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Oncall Console</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#09090B;--surface:#0E0E11;--surface-2:#131317;--hover:#17171C;--selected:#1C1C22;
+  --line:#1E1E24;--line-strong:#2B2B33;
+  --t1:#F2F2F4;--t2:#B4B4BC;--t3:#8C8C96;
+  --accent:#8E95FF;--accent-soft:rgba(142,149,255,.12);
+  --warn:#F0B35A;--ok:#5BD49A;--danger:#F26B6B;
+  --sans:-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display',Inter,system-ui,sans-serif;--mono:'SF Mono',ui-monospace,'JetBrains Mono',monospace;
+  --prose:#DEDEE3;
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+}
+body{margin:0;background:var(--bg)}
+a{color:var(--t2)}a:hover{color:var(--t1)}
+button{font-family:var(--sans);color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.mono{font-family:var(--mono);letter-spacing:0}
+.btn{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface-2);font-size:13px;line-height:20px;letter-spacing:0;display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--t1);box-shadow:inset 0 1px 0 rgba(255,255,255,.04);transition:background .15s,border-color .15s}
+.btn:hover{background:var(--hover);border-color:#363640}
+.btn-primary{background:var(--t1);border-color:var(--t1);color:#0B0B0D;font-weight:500;box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 6px 20px -8px rgba(255,255,255,.35)}
+.btn-primary:hover{background:#FFFFFF;border-color:#FFFFFF}
+.btn-ghost{background:transparent;border-color:transparent;box-shadow:none;color:var(--t2)}
+.btn-ghost:hover{color:var(--t1);background:var(--hover)}
+.icon-btn{width:24px;height:24px;border-radius:6px;border:0;background:transparent;color:var(--t3);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.icon-btn:hover{color:var(--t1);background:var(--hover)}
+.nav{height:32px;padding:0 10px;border-radius:8px;border:0;background:transparent;display:flex;align-items:center;gap:10px;font-size:14px;line-height:20px;letter-spacing:0;color:var(--t2);cursor:pointer;text-align:left;width:100%;transition:background .15s,color .15s}
+.nav:hover{color:var(--t1);background:var(--hover)}
+.nav.active{color:var(--t1);background:var(--selected);box-shadow:inset 0 1px 0 rgba(255,255,255,.03)}
+.row{width:100%;padding:14px 16px;border:0;border-radius:10px;background:transparent;display:flex;align-items:center;gap:14px;cursor:pointer;text-align:left;box-sizing:border-box;transition:background .15s}
+.row:hover{background:var(--hover)}
+.card{background:linear-gradient(180deg,var(--surface-2),var(--surface));border:1px solid var(--line);border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 12px 32px -18px rgba(0,0,0,.8)}
+.field{border:1px solid var(--line-strong);border-radius:10px;background:#060608;transition:border-color .15s,box-shadow .15s}
+.field:focus-within{border-color:#3F4270;box-shadow:0 0 0 3px var(--accent-soft)}
+.field textarea{outline:none}
+.kbd{font-family:var(--mono);font-size:11px;line-height:16px;padding:0 5px;border-radius:4px;border:1px solid var(--line-strong);color:var(--t3);background:var(--surface)}
+.dot{width:6px;height:6px;border-radius:50%;flex:none;display:inline-block}
+.label{font-size:12px;line-height:16px;font-weight:500;color:var(--t3);letter-spacing:0}
+textarea::placeholder,input::placeholder{color:var(--t3)}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: radial-gradient(900px 320px at 62% -120px, rgba(142,149,255,.10), transparent 70%), var(--bg); font-family: var(--sans); font-size: 14px; line-height: 22px; letter-spacing: 0; color: var(--t1); display: flex; flex-wrap: wrap">
+
+  <nav aria-label="Main" style="flex: 1 1 216px; max-width: 232px; min-width: 196px; padding: 16px 12px; display: flex; flex-direction: column; gap: 24px; box-sizing: border-box; border-right: 1px solid var(--line); background: rgba(14,14,17,.6)">
+    <div style="height: 32px; display: flex; align-items: center; gap: 10px; padding: 0 10px">
+      <span style="width: 22px; height: 22px; border-radius: 6px; background: var(--t1); color: var(--bg); display: inline-flex; align-items: center; justify-content: center">
+        <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+      </span>
+      <span style="font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: -.014em">Oncall</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <button onClick="{{ goIssues }}" class="{{ navIssuesClass }}">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4l2.5 2.5"></path></svg>
+        Issues
+        <span style="margin-left: auto; min-width: 18px; height: 18px; border-radius: 999px; background: rgba(240,179,90,.14); color: var(--warn); font-size: 11px; line-height: 18px; text-align: center; font-weight: 600">3</span>
+      </button>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <div style="height: 24px; display: flex; align-items: center; padding: 0 4px 0 10px">
+        <span class="label">Chats</span>
+        <button onClick="{{ newChat }}" class="icon-btn" aria-label="New chat" title="New chat  ⌘K" style="margin-left: auto">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+        </button>
+      </div>
+      <sc-for list="{{ chats }}" as="c" hint-placeholder-count="3">
+        <button onClick="{{ c.open }}" class="{{ c.cls }}">
+          <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ c.title }}</span>
+          <span style="margin-left: auto; font-size: 12px; color: var(--t3); flex: none">{{ c.when }}</span>
+        </button>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <div style="height: 24px; display: flex; align-items: center; padding: 0 4px 0 10px">
+        <span class="label">Terminals</span>
+        <button onClick="{{ newTerm }}" class="icon-btn" aria-label="New terminal" title="New terminal" style="margin-left: auto">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+        </button>
+      </div>
+      <sc-for list="{{ terms }}" as="tm" hint-placeholder-count="3">
+        <button onClick="{{ tm.open }}" class="{{ tm.cls }}">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 17l6-5-6-5"></path><path d="M12 19h8"></path></svg>
+          <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ tm.name }}</span>
+          <span style="{{ tm.dot }}"></span>
+        </button>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <div style="height: 24px; display: flex; align-items: center; padding: 0 4px 0 10px">
+        <span class="label">Data</span>
+        <button onClick="{{ addSource }}" class="icon-btn" aria-label="Add data source" title="Add data source" style="margin-left: auto">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+        </button>
+      </div>
+      <sc-for list="{{ sources }}" as="d" hint-placeholder-count="4">
+        <button onClick="{{ d.open }}" class="{{ d.cls }}">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><ellipse cx="12" cy="5.5" rx="7" ry="2.5"></ellipse><path d="M5 5.5v13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-13"></path><path d="M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"></path></svg>
+          <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ d.name }}</span>
+          <span style="{{ d.envStyle }}">{{ d.envShort }}</span>
+        </button>
+      </sc-for>
+    </div>
+
+    <div style="margin-top: auto; padding: 0 10px; display: flex; flex-direction: column; gap: 14px">
+      <sc-for list="{{ meters }}" as="m" hint-placeholder-count="3">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="display: flex; justify-content: space-between; font-size: 12px; line-height: 16px"><span style="color: var(--t2)">{{ m.label }}</span><span style="color: var(--t1); font-weight: 500">{{ m.pct }}%</span></div>
+          <div style="height: 3px; background: var(--line); border-radius: 999px; overflow: hidden"><div style="{{ m.bar }}"></div></div>
+          <div style="font-size: 12px; line-height: 16px; color: var(--t3)">{{ m.note }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </nav>
+
+  <div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+
+    <header style="height: 52px; padding: 0 28px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; box-sizing: border-box">
+      <sc-if value="{{ isIssue }}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{ goIssues }}" class="btn btn-ghost" style="padding: 0 8px; margin-left: -8px">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg>
+          Issues
+        </button>
+        <span style="color: var(--line-strong)">/</span>
+        <span style="color: var(--t2)">{{ sel.title }}</span>
+      </sc-if>
+      <sc-if value="{{ notIssue }}" hint-placeholder-val="{{ true }}">
+        <h1 style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: -.012em">{{ pageTitle }}</h1>
+      </sc-if>
+      <div style="margin-left: auto; display: flex; gap: 8px; align-items: center">
+        <span title="Jira, #health-channel and #fire synced at 21:42" style="font-size: 12px; color: var(--t3); margin-right: 4px">Synced 21:42</span>
+        <button onClick="{{ refresh }}" class="btn">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>
+          {{ refreshLabel }}
+        </button>
+        <button onClick="{{ toggleWatcher }}" role="switch" aria-checked="{{ watcherOn }}" class="btn">
+          <span style="{{ trackStyle }}"><span style="{{ knobStyle }}"></span></span>
+          {{ watcherText }}
+        </button>
+      </div>
+    </header>
+
+    <sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
+      <main style="max-width: 1180px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 40px 40px 48px; display: flex; flex-direction: column; gap: 32px">
+        <section style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px">
+          <div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 6px">
+            <div style="font-size: 13px; color: var(--t3)">Saturday night · {{ watcherShort }}</div>
+            <h2 style="margin: 0; font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -.028em">Three things need you.</h2>
+            <div style="font-size: 14px; line-height: 22px; color: var(--t2)">Two alerts recovered on their own. Everything else is handled or waiting on someone.</div>
+          </div>
+          <sc-if value="{{ showAway }}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; gap: 28px; align-items: flex-end">
+              <sc-for list="{{ kpis }}" as="k" hint-placeholder-count="3">
+                <div style="display: flex; flex-direction: column; gap: 2px">
+                  <span style="{{ k.numStyle }}">{{ k.value }}</span>
+                  <span style="font-size: 12px; line-height: 16px; color: var(--t3)">{{ k.label }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </section>
+
+        <sc-for list="{{ groups }}" as="g" hint-placeholder-count="4">
+          <section aria-label="{{ g.title }}" style="display: flex; flex-direction: column; gap: 6px">
+            <div style="display: flex; align-items: center; gap: 8px; padding: 0 16px">
+              <span class="dot" style="{{ g.dotColor }}"></span>
+              <span style="font-size: 13px; font-weight: 500; color: var(--t1)">{{ g.title }}</span>
+              <span style="font-size: 13px; color: var(--t3)">{{ g.count }}</span>
+            </div>
+            <div class="{{ g.wrapClass }}" style="{{ g.wrapStyle }}">
+              <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="2">
+                <button onClick="{{ it.open }}" class="row">
+                  <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+                    <span style="display: flex; align-items: baseline; gap: 10px; min-width: 0">
+                      <span style="font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: -.011em; color: var(--t1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ it.title }}</span>
+                      <span style="font-size: 13px; color: var(--t3); flex: none">{{ it.merchant }}</span>
+                    </span>
+                    <span style="font-size: 13px; line-height: 20px; color: var(--t2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ it.oneLiner }}</span>
+                  </span>
+                  <span style="flex: none; display: flex; align-items: center; gap: 16px">
+                    <span style="{{ it.chipStyle }}">{{ it.state }}</span>
+                    <span style="width: 44px; font-size: 12px; color: var(--t3)">{{ it.source }}</span>
+                    <span style="width: 28px; text-align: right; font-size: 12px; color: var(--t3)">{{ it.age }}</span>
+                  </span>
+                </button>
+              </sc-for>
+            </div>
+          </section>
+        </sc-for>
+
+        <div style="display: flex; gap: 16px; justify-content: center; font-size: 12px; color: var(--t3)">
+          <span><span class="kbd">J</span> <span class="kbd">K</span> move</span>
+          <span><span class="kbd">↵</span> open</span>
+          <span><span class="kbd">⌘K</span> ask</span>
+        </div>
+      </main>
+    </sc-if>
+
+    <sc-if value="{{ isIssue }}" hint-placeholder-val="{{ false }}">
+      <div style="flex: 1; display: flex; flex-wrap: wrap; align-items: stretch">
+        <article style="flex: 999 1 560px; min-width: 0">
+          <div style="max-width: 880px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 44px 48px 40px; display: flex; flex-direction: column; gap: 28px">
+            <header style="display: flex; flex-direction: column; gap: 10px">
+              <span style="{{ sel.chipStyle }}">{{ sel.state }}</span>
+              <h2 style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -.018em">{{ sel.title }}</h2>
+              <div style="font-size: 14px; line-height: 22px; color: var(--t3)">{{ sel.merchant }} · {{ sel.source }} · {{ sel.age }} ago</div>
+            </header>
+
+            <p style="margin: 0; font-size: 15px; line-height: 25px; color: var(--prose)">{{ sel.summary }}</p>
+
+            <sc-if value="{{ sel.hasChart }}" hint-placeholder-val="{{ true }}">
+              <figure class="card" style="margin: 0; padding: 16px 18px 12px">
+                <figcaption style="display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px">
+                  <span style="font-size: 13px; font-weight: 500">{{ sel.chart.title }}</span>
+                  <span style="font-size: 12px; color: var(--t3)">{{ sel.chart.sub }}</span>
+                  <span style="{{ sel.chart.statusStyle }}">{{ sel.chart.status }}</span>
+                </figcaption>
+                <svg role="img" aria-label="{{ sel.chart.aria }}" viewBox="0 0 640 140" preserveAspectRatio="none" style="width: 100%; height: 140px; display: block">
+                  <defs>
+                    <linearGradient id="fillg" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#8E95FF" stop-opacity=".28"></stop>
+                      <stop offset="1" stop-color="#8E95FF" stop-opacity="0"></stop>
+                    </linearGradient>
+                  </defs>
+                  <line x1="0" y1="{{ sel.chart.thY }}" x2="640" y2="{{ sel.chart.thY }}" stroke="#F0B35A" stroke-opacity=".55" stroke-dasharray="4 5" stroke-width="1"></line>
+                  <path d="{{ sel.chart.area }}" fill="url(#fillg)"></path>
+                  <path d="{{ sel.chart.line }}" fill="none" stroke="#8E95FF" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"></path>
+                  <circle cx="{{ sel.chart.endX }}" cy="{{ sel.chart.endY }}" r="3.5" fill="#5BD49A"></circle>
+                  <circle cx="{{ sel.chart.endX }}" cy="{{ sel.chart.endY }}" r="8" fill="#5BD49A" fill-opacity=".18"></circle>
+                </svg>
+                <div style="display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; line-height: 16px; color: var(--t3)">
+                  <sc-for list="{{ sel.chart.ticks }}" as="t" hint-placeholder-count="4"><span>{{ t.label }}</span></sc-for>
+                </div>
+              </figure>
+            </sc-if>
+
+            <sc-if value="{{ sel.hasEvidence }}" hint-placeholder-val="{{ true }}">
+              <section style="display: flex; flex-direction: column; gap: 12px">
+                <h3 class="label" style="margin: 0">Evidence</h3>
+                <sc-for list="{{ sel.evidence }}" as="ev" hint-placeholder-count="3">
+                  <div style="display: flex; gap: 14px; align-items: baseline">
+                    <span style="width: 76px; flex: none; font-size: 12px; color: var(--t3)">{{ ev.src }}</span>
+                    <span style="font-size: 15px; line-height: 25px; color: var(--prose)">{{ ev.text }}</span>
+                  </div>
+                </sc-for>
+              </section>
+            </sc-if>
+
+            <sc-if value="{{ sel.hasTrace }}" hint-placeholder-val="{{ true }}">
+              <section>
+                <button onClick="{{ toggleTrace }}" aria-expanded="{{ traceOpen }}" class="btn btn-ghost" style="padding: 0 8px; margin-left: -8px; color: var(--t3)">
+                  <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="{{ chevronStyle }}"><path d="M9 6l6 6-6 6"></path></svg>
+                  How Claude got here · {{ sel.traceSummary }}
+                </button>
+                <sc-if value="{{ traceOpen }}" hint-placeholder-val="{{ false }}">
+                  <ol style="margin: 8px 0 0; padding: 0 0 0 10px; list-style: none; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px">
+                    <sc-for list="{{ sel.trace }}" as="tr" hint-placeholder-count="5">
+                      <li style="display: flex; gap: 12px; align-items: baseline; padding-left: 12px; font-size: 13px; color: var(--t2)">
+                        <span style="flex: 1">{{ tr.step }}</span>
+                        <span style="font-size: 12px; color: var(--t3)">{{ tr.took }}</span>
+                      </li>
+                    </sc-for>
+                  </ol>
+                </sc-if>
+              </section>
+            </sc-if>
+
+            <sc-if value="{{ sel.hasDraft }}" hint-placeholder-val="{{ true }}">
+              <section style="display: flex; flex-direction: column; gap: 12px">
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+                  <h3 class="label" style="margin: 0">Proposed reply</h3>
+                  <span style="font-size: 12px; line-height: 16px; color: var(--t3)">· {{ sel.target }}</span>
+                </div>
+                <div style="display: flex; gap: 12px">
+                  <span style="width: 28px; height: 28px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; background: var(--selected); color: var(--t2); box-shadow: inset 0 0 0 1px var(--line-strong)">R</span>
+                  <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+                    <span style="font-size: 14px; line-height: 20px"><span style="font-weight: 600">Rajath Shetty</span> <span style="color: var(--t3)">· will post after you approve</span></span>
+                    <sc-if value="{{ notEditing }}" hint-placeholder-val="{{ true }}">
+                      <p style="margin: 0; font-size: 15px; line-height: 25px; color: var(--t1)">{{ sel.draft }}</p>
+                    </sc-if>
+                    <sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}">
+                      <div class="field" style="margin-top: 4px">
+                        <label for="draft" class="sr-only">Edit reply</label>
+                        <textarea id="draft" defaultValue="{{ sel.draft }}" style="display: block; width: 100%; box-sizing: border-box; min-height: 120px; background: transparent; border: 0; padding: 12px 14px; color: var(--t1); font-family: var(--sans); font-size: 15px; line-height: 25px; resize: vertical"></textarea>
+                      </div>
+                    </sc-if>
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px">
+                      <button class="btn btn-primary">{{ sel.primary }}</button>
+                      <button onClick="{{ toggleEdit }}" class="btn">{{ editLabel }}</button>
+                      <button class="btn btn-ghost">Copy</button>
+                      <span style="margin-left: auto; font-size: 12px; line-height: 16px; color: var(--t3)">{{ sel.actionNote }} · <span class="kbd">⌘↵</span> approve</span>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </sc-if>
+            <sc-if value="{{ sel.noDraft }}" hint-placeholder-val="{{ false }}">
+              <section class="card" style="padding: 16px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+                <span style="font-size: 14px; line-height: 22px; color: var(--t2)">{{ sel.actionNote }}</span>
+                <sc-if value="{{ sel.actionable }}" hint-placeholder-val="{{ false }}">
+                  <button class="btn btn-primary" style="margin-left: auto">{{ sel.primary }}</button>
+                </sc-if>
+              </section>
+            </sc-if>
+
+            <section style="display: flex; flex-direction: column; gap: 18px; padding-top: 8px">
+              <h3 class="label" style="margin: 0">Conversation</h3>
+              <sc-for list="{{ sel.thread }}" as="m" hint-placeholder-count="2">
+                <div style="display: flex; gap: 12px">
+                  <span style="{{ m.avatarStyle }}">{{ m.initial }}</span>
+                  <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                    <span style="font-size: 13px; line-height: 20px"><span style="font-weight: 500">{{ m.whoLabel }}</span> <span style="color: var(--t3); font-size: 12px">{{ m.time }}</span></span>
+                    <div style="font-size: 15px; line-height: 25px; color: var(--prose)">{{ m.text }}</div>
+                  </div>
+                </div>
+              </sc-for>
+              <div class="field">
+                <label for="ask" class="sr-only">Ask about this issue</label>
+                <div style="display: flex; align-items: flex-start; gap: 10px; padding: 14px 14px 10px">
+                  <span aria-hidden="true" class="mono" style="color: var(--accent); font-size: 13px; line-height: 20px">❯</span>
+                  <textarea id="ask" placeholder="ask about this issue" style="flex: 1; min-height: 40px; background: transparent; border: 0; resize: none; color: var(--t1); caret-color: var(--accent); font-family: var(--mono); font-size: 13px; line-height: 20px"></textarea>
+                </div>
+                <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 14px 10px; font-size: 12px; line-height: 16px; color: var(--t3)">
+                  <span class="mono" style="font-size: 11px">{{ sel.session }}</span>
+                  <span>read-only</span>
+                  <span style="margin-left: auto"><span class="kbd">↵</span> send</span>
+                  <span><span class="kbd">/</span> commands</span>
+                </div>
+              </div>
+            </section>
+          </div>
+        </article>
+
+        <aside aria-label="Properties" style="flex: 1 1 256px; max-width: 288px; min-width: 232px; border-left: 1px solid var(--line); padding: 40px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+          <dl style="margin: 0; display: flex; flex-direction: column; gap: 16px">
+            <sc-for list="{{ sel.props }}" as="p" hint-placeholder-count="6">
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <dt class="label">{{ p.k }}</dt>
+                <dd style="{{ p.style }}">{{ p.v }}</dd>
+              </div>
+            </sc-for>
+          </dl>
+          <div style="height: 1px; background: var(--line)"></div>
+          <div style="display: flex; flex-direction: column; gap: 2px; margin: 0 -10px">
+            <button class="nav">Re-investigate</button>
+            <button class="nav">Mark not ours</button>
+            <button class="nav">Open in {{ sel.openIn }}</button>
+          </div>
+          <div style="margin-top: auto; font-size: 12px; line-height: 18px; color: var(--t3)">
+            <div class="mono" style="font-size: 11px">{{ sel.key }}</div>
+            <div>{{ sel.inv }} · {{ sel.usage }}</div>
+          </div>
+        </aside>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isChat }}" hint-placeholder-val="{{ false }}">
+      <main style="flex: 1; display: flex; flex-direction: column; max-width: 720px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 40px 32px 28px; gap: 22px">
+        <sc-for list="{{ chatThread }}" as="m" hint-placeholder-count="3">
+          <div style="display: flex; gap: 12px">
+            <span style="{{ m.avatarStyle }}">{{ m.initial }}</span>
+            <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+              <span style="font-size: 13px; line-height: 20px"><span style="font-weight: 500">{{ m.whoLabel }}</span> <span style="color: var(--t3); font-size: 12px">{{ m.time }}</span></span>
+              <div style="font-size: 15px; line-height: 25px; color: var(--prose)">{{ m.text }}</div>
+            </div>
+          </div>
+        </sc-for>
+        <div class="field" style="margin-top: auto">
+          <label for="chatbox" class="sr-only">Message</label>
+          <div style="display: flex; align-items: flex-start; gap: 10px; padding: 14px 14px 10px">
+            <span aria-hidden="true" class="mono" style="color: var(--accent); font-size: 13px; line-height: 20px">❯</span>
+            <textarea id="chatbox" placeholder="ask anything: tickets, code, data, slack, jira" style="flex: 1; min-height: 48px; background: transparent; border: 0; resize: none; color: var(--t1); caret-color: var(--accent); font-family: var(--mono); font-size: 13px; line-height: 20px"></textarea>
+          </div>
+          <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 14px 10px; font-size: 12px; line-height: 16px; color: var(--t3)">
+            <span class="mono" style="font-size: 11px">{{ chatSession }}</span>
+            <span>read-only · posting needs approval</span>
+            <span style="margin-left: auto"><span class="kbd">↵</span> send</span>
+            <span><span class="kbd">/</span> commands</span>
+          </div>
+        </div>
+      </main>
+    </sc-if>
+
+    <sc-if value="{{ isData }}" hint-placeholder-val="{{ false }}">
+      <div style="flex: 1; display: flex; flex-wrap: wrap; align-items: stretch">
+        <aside aria-label="Schema" style="flex: 1 1 220px; max-width: 248px; min-width: 200px; border-right: 1px solid var(--line); padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; align-items: center; gap: 8px">
+              <span style="{{ src.connDot }}"></span>
+              <span style="font-size: 13px; color: var(--t2)">{{ src.conn }}</span>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px">
+              <span style="{{ src.envChip }}">{{ src.env }}</span>
+              <span style="height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; line-height: 22px; background: rgba(180,180,188,.08); color: var(--t2)">{{ src.type }}</span>
+              <span style="height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; line-height: 22px; background: rgba(180,180,188,.08); color: var(--t2)">{{ src.access }}</span>
+            </div>
+            <div style="font-size: 12px; line-height: 18px; color: var(--t3)">{{ src.via }}</div>
+          </div>
+          <div style="height: 1px; background: var(--line)"></div>
+          <div class="label">{{ src.schemaLabel }}</div>
+          <div style="display: flex; flex-direction: column; gap: 2px; margin: -6px -10px 0">
+            <sc-for list="{{ src.tables }}" as="t" hint-placeholder-count="6">
+              <button class="nav" style="height: 28px; font-size: 13px"><span class="mono" style="font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ t.name }}</span><span style="margin-left: auto; font-size: 12px; color: var(--t3)">{{ t.note }}</span></button>
+            </sc-for>
+          </div>
+        </aside>
+
+        <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+          <div style="max-width: 960px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 36px 40px 28px; display: flex; flex-direction: column; gap: 22px; flex: 1">
+            <div style="display: flex; gap: 12px">
+              <span style="width: 26px; height: 26px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; background: var(--selected); color: var(--t2); box-shadow: inset 0 0 0 1px var(--line-strong)">R</span>
+              <div style="display: flex; flex-direction: column; gap: 2px">
+                <span style="font-size: 13px; line-height: 20px"><span style="font-weight: 500">You</span> <span style="color: var(--t3); font-size: 12px">23:41</span></span>
+                <div style="font-size: 15px; line-height: 25px; color: var(--prose)">{{ src.question }}</div>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 12px">
+              <span style="width: 26px; height: 26px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; background: linear-gradient(140deg,#B9BDFF,#7C82F2); color: #0B0B12">C</span>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+                <span style="font-size: 13px; line-height: 20px"><span style="font-weight: 500">Claude</span> <span style="color: var(--t3); font-size: 12px">23:41</span></span>
+                <div style="font-size: 15px; line-height: 25px; color: var(--prose)">{{ src.answer }}</div>
+                <div class="card" style="overflow: hidden">
+                  <div style="padding: 10px 14px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line)">
+                    <span style="font-size: 12px; color: var(--t3)">{{ src.lang }}</span>
+                    <span style="font-size: 12px; color: var(--t3)">· {{ src.guard }}</span>
+                    <span style="margin-left: auto; display: flex; gap: 6px">
+                      <button class="btn btn-ghost" style="height: 28px; padding: 0 10px; font-size: 12px">Edit</button>
+                      <button class="btn btn-ghost" style="height: 28px; padding: 0 10px; font-size: 12px">Copy CLI command</button>
+                      <button onClick="{{ runQuery }}" class="btn btn-primary" style="height: 28px; padding: 0 12px; font-size: 12px">{{ runLabel }}</button>
+                    </span>
+                  </div>
+                  <pre class="mono" style="margin: 0; padding: 16px; font-size: 13px; line-height: 21px; color: #D6D8FF; background: #060608; white-space: pre-wrap; overflow-x: auto">{{ src.sql }}</pre>
+                </div>
+
+                <sc-if value="{{ ran }}" hint-placeholder-val="{{ true }}">
+                  <div class="card" style="overflow: hidden">
+                    <div style="overflow-x: auto">
+                      <table style="width: 100%; border-collapse: collapse; font-size: 13px; line-height: 20px">
+                        <thead>
+                          <tr>
+                            <sc-for list="{{ src.cols }}" as="h" hint-placeholder-count="3"><th scope="col" style="{{ h.style }}">{{ h.name }}</th></sc-for>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <sc-for list="{{ src.rows }}" as="r" hint-placeholder-count="5">
+                            <tr>
+                              <sc-for list="{{ r.cells }}" as="cell" hint-placeholder-count="3"><td style="{{ cell.style }}">{{ cell.v }}</td></sc-for>
+                            </tr>
+                          </sc-for>
+                        </tbody>
+                      </table>
+                    </div>
+                    <div style="padding: 10px 14px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--t3)">
+                      <span>{{ src.meta }}</span>
+                      <span style="margin-left: auto">Export CSV</span>
+                      <span>Ask Claude about these results</span>
+                    </div>
+                  </div>
+                </sc-if>
+              </div>
+            </div>
+
+            <div class="field" style="margin-top: auto">
+              <label for="dataask" class="sr-only">Describe a query</label>
+              <div style="display: flex; align-items: flex-start; gap: 10px; padding: 14px 14px 10px">
+                <span aria-hidden="true" class="mono" style="color: var(--accent); font-size: 13px; line-height: 20px">❯</span>
+                <textarea id="dataask" placeholder="describe what you want to know, or paste a query" style="flex: 1; min-height: 40px; background: transparent; border: 0; resize: none; color: var(--t1); caret-color: var(--accent); font-family: var(--mono); font-size: 13px; line-height: 20px"></textarea>
+              </div>
+              <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 14px 10px; font-size: 12px; line-height: 16px; color: var(--t3)">
+                <span>{{ src.name }} · {{ src.access }}</span>
+                <span style="margin-left: auto"><span class="kbd">↵</span> generate</span>
+                <span><span class="kbd">⌘↵</span> run</span>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isTerm }}" hint-placeholder-val="{{ false }}">
+      <div style="flex: 1; display: flex; flex-direction: column; padding: 20px 24px 24px; gap: 12px; box-sizing: border-box">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+          <span style="{{ term.statusDot }}"></span>
+          <span style="font-size: 13px; color: var(--t2)">{{ term.status }}</span>
+          <span style="color: var(--line-strong)">·</span>
+          <span class="mono" style="font-size: 12px; color: var(--t3)">{{ term.cwd }}</span>
+          <span style="color: var(--line-strong)">·</span>
+          <span class="mono" style="font-size: 12px; color: var(--t3)">tmux: {{ term.tmux }}</span>
+          <span style="margin-left: auto; display: flex; gap: 6px">
+            <button class="btn btn-ghost" style="height: 28px; font-size: 12px" title="tmux attach -t {{ term.tmux }}">Copy attach command</button>
+            <button class="btn" style="height: 28px; font-size: 12px">Open in Terminal.app</button>
+            <button class="btn" style="height: 28px; font-size: 12px">Stop session</button>
+          </span>
+        </div>
+        <div class="card" style="flex: 1; min-height: 560px; background: #050506; border-color: #1A1A20; padding: 18px 20px; overflow: auto; display: flex; flex-direction: column">
+          <sc-for list="{{ term.lines }}" as="ln" hint-placeholder-count="12">
+            <div class="mono" style="{{ ln.style }}">{{ ln.t }}</div>
+          </sc-for>
+          <div class="mono" style="margin-top: 14px; border: 1px solid #2B2B33; border-radius: 6px; padding: 8px 12px; font-size: 13px; line-height: 20px; color: var(--t1); display: flex; gap: 10px"><span style="color: var(--t3)">&gt;</span><span style="display: inline-block; width: 8px; height: 18px; background: var(--t2)"></span></div>
+          <div class="mono" style="margin-top: 6px; font-size: 12px; line-height: 18px; color: #F59A9A">⏵⏵ bypass permissions on (cds)</div>
+        </div>
+        <div style="font-size: 12px; color: var(--t3)">Real Claude Code running in tmux on your Mac. Close this tab and it keeps going; reopen to reattach.</div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isAdd }}" hint-placeholder-val="{{ false }}">
+      <main style="max-width: 720px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 44px 40px 48px; display: flex; flex-direction: column; gap: 24px">
+        <header style="display: flex; flex-direction: column; gap: 6px">
+          <h2 style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -.018em">Add a data source</h2>
+          <p style="margin: 0; font-size: 15px; line-height: 25px; color: var(--prose)">Add it once. The password goes into your macOS Keychain — it's never saved in a file and never shown to Claude.</p>
+        </header>
+
+        <div class="card" style="padding: 24px; display: flex; flex-direction: column; gap: 20px">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span class="label">Type</span>
+            <div role="radiogroup" aria-label="Type" style="display: flex; flex-wrap: wrap; gap: 6px">
+              <sc-for list="{{ types }}" as="ty" hint-placeholder-count="6">
+                <button role="radio" aria-checked="{{ ty.on }}" onClick="{{ ty.pick }}" style="{{ ty.style }}">{{ ty.name }}</button>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+            <sc-for list="{{ fields }}" as="f" hint-placeholder-count="6">
+              <label style="display: flex; flex-direction: column; gap: 6px">
+                <span class="label">{{ f.label }}</span>
+                <span class="field" style="display: flex; align-items: center; height: 38px; padding: 0 12px; background: #060608"><input type="{{ f.type }}" placeholder="{{ f.ph }}" style="flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: var(--t1); font-family: var(--sans); font-size: 14px"></span>
+                <span style="font-size: 12px; line-height: 16px; color: var(--t3)">{{ f.hint }}</span>
+              </label>
+            </sc-for>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <span class="label">Access</span>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+              <span style="height: 30px; padding: 0 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; background: var(--selected); box-shadow: inset 0 0 0 1px var(--line-strong)">
+                <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+                Read-only
+              </span>
+              <span style="font-size: 13px; color: var(--t3)">Prod sources are always read-only. Sandbox can allow writes, confirmed one query at a time.</span>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span class="label">Equivalent CLI command</span>
+            <pre class="mono" style="margin: 0; padding: 12px 14px; border-radius: 8px; background: #060608; border: 1px solid var(--line); font-size: 12px; line-height: 20px; color: #D6D8FF; white-space: pre-wrap">{{ cliPreview }}</pre>
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center; border-top: 1px solid var(--line); padding-top: 18px">
+            <button onClick="{{ testConn }}" class="btn">{{ testLabel }}</button>
+            <span style="{{ testStyle }}">{{ testNote }}</span>
+            <button class="btn btn-primary" style="margin-left: auto">Save source</button>
+          </div>
+        </div>
+      </main>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { watcherOn: false, selected: 'jira-30588', view: 'list', chat: 'c1', refreshed: false, away: true, edit: false, trace: false };
+  }
+  renderVals() {
+    const st = this.state;
+    const on = st.watcherOn;
+    const TONE = { 'Draft ready': ['rgba(240,179,90,.12)', '#F0B35A'], 'Needs OTP': ['rgba(240,179,90,.12)', '#F0B35A'], 'Investigating': ['rgba(142,149,255,.12)', '#AEB3FF'], 'Waiting': ['rgba(180,180,188,.08)', '#B4B4BC'], 'Done': ['rgba(91,212,154,.10)', '#5BD49A'] };
+    const chip = (s) => 'align-self: flex-start; display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 500; letter-spacing: 0; background: ' + TONE[s][0] + '; color: ' + TONE[s][1];
+    const avatar = (w) => 'width: 26px; height: 26px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; ' + (w === 'you' ? 'background: var(--selected); color: var(--t2); box-shadow: inset 0 0 0 1px var(--line-strong)' : 'background: linear-gradient(140deg,#B9BDFF,#7C82F2); color: #0B0B12');
+    const who = (m) => ({ ...m, whoLabel: m.w === 'you' ? 'You' : 'Claude', initial: m.w === 'you' ? 'R' : 'C', avatarStyle: avatar(m.w) });
+
+    // Chart path builder: values → 640×140 viewBox.
+    const mkChart = (vals, threshold, max, ticks, meta) => {
+      const W = 640, H = 140, pad = 8;
+      const x = (i) => (i / (vals.length - 1)) * W;
+      const y = (v) => H - pad - (v / max) * (H - pad * 2);
+      const pts = vals.map((v, i) => [x(i), y(v)]);
+      const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+      const area = line + ' L' + W + ' ' + H + ' L0 ' + H + ' Z';
+      const last = pts[pts.length - 1];
+      return { ...meta, line, area, thY: y(threshold).toFixed(1), endX: last[0].toFixed(1), endY: last[1].toFixed(1), ticks: ticks.map((t) => ({ label: t })) };
+    };
+
+    const issues = [
+      { id: 'jira-30588', col: 'needs', state: 'Draft ready', source: 'Jira', key: 'CHECKOUT-30588', age: '24m', title: 'Too many auto refunds', merchant: 'one8', session: 'session 7c20', openIn: 'Jira',
+        oneLiner: 'Flash sale sold out — 1,200 paid orders auto-refunded as designed. Recovered.',
+        verdict: 'Not an issue', signal: 'Recovered', impact: '1,200 refunds',
+        summary: 'one8\'s flash sale sold out. Shopify rejected paid orders as out of stock, and auto-refund returned the money as designed. Refunds peaked at 21:05 and have been back to normal since 21:30.',
+        chart: mkChart([1, 0, 2, 237, 610, 224, 110, 17, 1, 1], 25, 640, ['20:55', '21:10', '21:25', '21:40'], { title: 'Auto refunds', sub: 'per 5 min · threshold 25', status: 'Recovered', statusStyle: 'margin-left: auto; font-size: 12px; font-weight: 500; color: #5BD49A', aria: 'Auto refunds per 5 minutes rising to 610 at 21:05 and back to 1 by 21:40' }),
+        evidence: [{ src: 'SigNoz', text: '1,075 out of stock, 110 product not active, 14 price change' }, { src: 'Payments', text: 'Every refund returned "Refund Initiated Successfully"' }],
+        trace: [{ step: 'Read the alert rule (hourly bucket, threshold 25)', took: '4s' }, { step: 'Broke refunds down by merchant and reason', took: '21s' }, { step: 'Checked refund API responses', took: '12s' }, { step: 'Confirmed recovery in the last 15 minutes', took: '9s' }, { step: 'Drafted the comment', took: '6s' }], traceSummary: '5 steps · 52s',
+        target: 'CHECKOUT-30588, then close as Not an Issue', draft: 'one8 ran out of stock during their flash sale, so about 1,200 paid orders were auto-refunded. The refunds went through fine and it\'s been back to normal since 9:30 PM.',
+        actionNote: 'Signal re-checked before closing', primary: 'Approve and close', actionable: true, inv: 'INV-027', usage: '2% of 5h',
+        thread: [{ w: 'claude', time: '21:35', text: 'Investigation complete. The signal has recovered, so I\'ve proposed closing it as Not an Issue.' }] },
+      { id: 'fire-bearhouse', col: 'needs', state: 'Draft ready', source: 'FIRE', key: 'thread 22:17', age: '12m', title: 'Nector coins not showing', merchant: 'BearHouse', session: 'session a3f1', openIn: 'Slack',
+        oneLiner: 'Coins work — the two screenshots compare different phone numbers.',
+        verdict: 'Not an issue', signal: 'n/a', impact: '~200 orders used coins in 3h',
+        summary: 'Coins are working: about a quarter of BearHouse orders today used them. For the reporter\'s number, Nector returns "No discount is available", which hides the rewards section by design. The two screenshots are from different phone numbers.',
+        chart: null,
+        evidence: [{ src: 'Orders', text: '910 of 3,573 orders today used Nector coins, steady at about 25% per hour' }, { src: 'Probe', text: 'Nector returned "No discount is available" for the test number' }, { src: 'Code', text: 'Only "Lead does not exists" and "Insufficient balance" count as zero coins' }],
+        trace: [{ step: 'Read both screenshots', took: '3s' }, { step: 'Checked Nector responses in logs', took: '18s' }, { step: 'Counted coin orders in the lakehouse', took: '26s' }, { step: 'Reproduced with the checkout probe', took: '1m 40s' }, { step: 'Read nector.js', took: '8s' }], traceSummary: '5 steps · 2m 35s',
+        target: 'Amit in the FIRE thread, as a Slack draft', draft: '@Amit Nector coins are showing on checkout — about 200 orders used them in the last 3 hours. Coins are fetched by phone number, and the two screenshots use different numbers. Please check with the same number on both and let me know if there\'s a difference.',
+        actionNote: 'You send the draft from Slack', primary: 'Approve and create draft', actionable: true, inv: 'INV-028', usage: '3% of 5h',
+        thread: [{ w: 'you', time: '22:40', text: 'Did any BearHouse customer with coins get "No discount is available" today?' }, { w: 'claude', time: '22:41', text: 'Yes — 1,840 of today\'s coin checks returned it. I can\'t see balances, but orders using coins are flat at about 25% per hour, so redemption isn\'t broken. I can pull three request IDs for Nector to check.' }] },
+      { id: 'health-neemstone', col: 'needs', state: 'Needs OTP', source: 'Health', key: 'alert 23:20', age: '41m', title: 'Checkout drop 67%', merchant: 'Neemstone', session: 'session 19be', openIn: 'Slack',
+        oneLiner: 'Checkout works and errors are flat — enter the OTP to check payment methods.',
+        verdict: 'Likely their traffic', signal: 'Low traffic', impact: '15 orders vs 124 yesterday',
+        summary: 'Checkout opens for a new shopper and errors are flat, so fewer people are reaching it. To check payment methods I need a logged-in run, and the saved session has expired. A browser window is open on your Mac — type the OTP there.',
+        chart: mkChart([84, 92, 88, 79, 86, 69, 40, 15], 40, 100, ['18:30', '20:30', '22:30', 'now'], { title: 'Orders', sub: 'per hour', status: 'Dropped at 22:30', statusStyle: 'margin-left: auto; font-size: 12px; font-weight: 500; color: #F0B35A', aria: 'Orders per hour steady near 85, dropping to 15 after 22:30' }),
+        evidence: [{ src: 'Probe', text: 'Checkout opened and the first API call succeeded' }, { src: 'SigNoz', text: 'Errors unchanged at 1–7 per 15 minutes' }],
+        trace: [{ step: 'Compared hourly orders with yesterday', took: '14s' }, { step: 'Checked error rates', took: '10s' }, { step: 'Ran the checkout probe as a new shopper', took: '38s' }], traceSummary: '3 steps · 1m 2s',
+        target: '', draft: '', actionNote: 'Waiting for the OTP in the browser window on your Mac.', primary: 'I\'ve entered it', actionable: true, inv: 'INV-030', usage: '4% of 5h',
+        thread: [{ w: 'claude', time: '23:24', text: 'I need a logged-in run to check payment methods. The browser window is open on your Mac.' }] },
+      { id: 'jira-30590', col: 'investigating', state: 'Investigating', source: 'Jira', key: 'CHECKOUT-30590', age: '3m', title: 'Shopify API failures', merchant: '', session: 'session d0e4', openIn: 'Jira',
+        oneLiner: 'Breaking down failures by store…',
+        verdict: 'Pending', signal: 'Firing', impact: 'Pending', summary: 'Reading the alert rule and breaking down failures by store.', chart: null, evidence: [], trace: [], traceSummary: '', target: '', draft: '', actionNote: 'Still investigating — you can ask questions below meanwhile.', primary: '', actionable: false, inv: 'INV-001', usage: '1% of 5h so far',
+        thread: [] },
+      { id: 'jira-30581', col: 'waiting', state: 'Waiting', source: 'Jira', key: 'CHECKOUT-30581', age: '1d', title: 'Upsell edits not showing', merchant: 'Tallow, Vardhman', session: 'session 55aa', openIn: 'Jira',
+        oneLiner: 'Waiting on the dashboard env change and redeploy.',
+        verdict: 'Config bug', signal: 'n/a', impact: '2 merchants', summary: 'Both merchants are missing from the dashboard\'s upsell list. Once the env is updated and the dashboard redeployed, their rules need a re-save.', chart: null, evidence: [], trace: [], traceSummary: '', target: '', draft: '', actionNote: 'Re-checks automatically after the next dashboard deploy.', primary: 'Mark redeployed', actionable: true, inv: 'INV-019', usage: '3% of 5h',
+        thread: [] },
+      { id: 'jira-30587', col: 'done', state: 'Done', source: 'Jira', key: 'CHECKOUT-30587', age: '1h', title: '429 errors from Shopify', merchant: 'one8', session: 'session 2b19', openIn: 'Jira', oneLiner: 'Closed after the signal recovered.', verdict: 'Not an issue', signal: 'Recovered', impact: 'None', summary: 'Closed as Not an Issue after the signal recovered.', chart: null, evidence: [], trace: [], traceSummary: '', target: '', draft: '', actionNote: 'Closed at 21:32.', primary: '', actionable: false, inv: 'INV-026', usage: '1% of 5h', thread: [] },
+    ];
+    const defs = [
+      { id: 'needs', title: 'Needs you', color: '#F0B35A' },
+      { id: 'investigating', title: 'Investigating', color: '#8E95FF' },
+      { id: 'waiting', title: 'Waiting', color: '#8C8C96' },
+      { id: 'done', title: 'Done today', color: '#5BD49A' },
+    ];
+    const groups = defs.map((d) => {
+      const items = issues.filter((i) => i.col === d.id).map((i) => ({ ...i, chipStyle: chip(i.state),
+        open: () => this.setState({ selected: i.id, view: 'issue', edit: false, trace: false }) }));
+      const needs = d.id === 'needs';
+      return { title: d.title, count: items.length, items, dotColor: 'background: ' + d.color,
+        wrapClass: needs ? 'card' : '', wrapStyle: needs ? 'padding: 4px' : 'padding: 0' };
+    });
+    const s = issues.find((i) => i.id === st.selected) || issues[0];
+    const muted = (v) => v === 'Pending' || v === 'n/a' || v === 'None' || !v;
+    const sigColor = s.signal === 'Recovered' ? '#5BD49A' : s.signal === 'Firing' ? '#F26B6B' : null;
+    const prop = (k, v, color) => ({ k, v: v || '—', style: 'margin: 0; font-size: 14px; line-height: 20px; color: ' + (muted(v) ? 'var(--t3)' : (color || 'var(--t1)')) });
+    const sel = { ...s, chipStyle: chip(s.state), hasChart: !!s.chart, hasEvidence: s.evidence.length > 0, hasTrace: s.trace.length > 0, hasDraft: !!s.draft, noDraft: !s.draft,
+      props: [prop('Verdict', s.verdict), prop('Signal', s.signal, sigColor), prop('Impact', s.impact), prop('Merchant', s.merchant), prop('Source', s.source)],
+      thread: s.thread.map(who) };
+    const chatDefs = [
+      { id: 'c1', title: 'Why the 429 alert lags', when: '2h', session: 'session 91c2', thread: [{ w: 'you', time: '21:50', text: 'Why does the Shopify 429 alert keep firing after the errors stop?' }, { w: 'claude', time: '21:50', text: 'It looks back ten minutes, re-checks every five, and needs every minute above 20. So it can stay firing for up to ten minutes after the last error.' }] },
+      { id: 'c2', title: 'BearHouse loyalty setup', when: '4h', session: 'session 4d08', thread: [{ w: 'you', time: '19:12', text: 'What loyalty setup does BearHouse have?' }, { w: 'claude', time: '19:12', text: 'They use Nector for coins, with earned points switched on, and coins can be combined with discount codes.' }] },
+      { id: 'c3', title: 'one8 sale timeline', when: '1d', session: 'session e5a7', thread: [] },
+    ];
+    const chats = chatDefs.map((c) => ({ ...c, cls: 'nav' + (st.view === 'chat' && st.chat === c.id ? ' active' : ''), open: () => this.setState({ view: 'chat', chat: c.id }) }));
+    const cur = chatDefs.find((c) => c.id === st.chat) || { title: 'New chat', session: 'new session', thread: [] };
+    const chatThread = (cur.thread.length ? cur.thread : [{ w: 'claude', time: 'now', text: 'Ask me anything — tickets, code, data, Slack or Jira.' }]).map(who);
+    const meter = (label, pct, note) => ({ label, pct, note, bar: 'height: 100%; width: ' + pct + '%; border-radius: 999px; background: ' + (pct >= 95 ? '#F26B6B' : pct >= 80 ? '#F0B35A' : 'var(--t2)') });
+
+    // ---- Terminals (tmux) ----
+    const L = (t, kind) => {
+      const c = { you: 'color: #F2F2F4', tool: 'color: #8E95FF', out: 'color: #8C8C96', ok: 'color: #5BD49A', text: 'color: #D4D4DA', dim: 'color: #5E5E68', box: 'color: #C58BFF' }[kind || 'text'];
+      return { t: t || ' ', style: 'font-size: 13px; line-height: 20px; white-space: pre-wrap; ' + c };
+    };
+    const termDefs = [
+      { id: 't1', name: 'BXGY side cart', tmux: 'oc-bxgy', cwd: '~/Desktop/gokwik_repos/api.getkwik.co', status: 'Running · 2 agents working', running: true,
+        lines: [L('╭─── Claude Code ───╮', 'box'), L('│ cwd: api.getkwik.co   │', 'box'), L('╰───────────────╯', 'box'), L(''),
+          L('> fix the BXGY stacking bug in side cart across core and kwikcart-be, then open PRs', 'you'), L(''),
+          L('⏺ I\'ll split this: one agent per repo, then review both diffs.', 'text'), L(''),
+          L('⏺ Task(Fix BXGY in core-api)', 'tool'), L('  ⎿  Read utility/discounts/bxgy.js · Edit 2 files · npm test — 41 passed', 'out'),
+          L('⏺ Task(Fix BXGY in kwikcart-be)', 'tool'), L('  ⎿  Running… EnterWorktree(fix/bxgy-side-cart)', 'out'), L(''),
+          L('⏺ Bash(gh pr create --base releases/stable --title "fix(bxgy): …")', 'tool'), L('  ⎿  https://github.com/GoKwik/api.getkwik.co/pull/1602', 'ok'), L(''),
+          L('✻ Waiting for the kwikcart-be agent… (2m 14s · esc to interrupt)', 'dim')] },
+      { id: 't2', name: 'Oncall scratch', tmux: 'oc-scratch', cwd: '~', status: 'Idle', running: false,
+        lines: [L('> make an HTML report of tonight\'s one8 alerts and publish it as an artifact', 'you'), L(''), L('⏺ Artifact(publish one8-alerts.html)', 'tool'), L('  ⎿  https://claude.ai/artifact/…', 'ok'), L(''), L('⏺ Published. Want me to send the link to anyone on Slack?', 'text')] },
+      { id: 't3', name: 'Console dev', tmux: 'oc-console', cwd: '~/oncall-console', status: 'Idle', running: false,
+        lines: [L('> run the tests', 'you'), L(''), L('⏺ Bash(npm test)', 'tool'), L('  ⎿  24 passed (1.8s)', 'ok')] },
+    ];
+    const curTerm = termDefs.find((t) => t.id === st.term) || termDefs[0];
+    const termVals = {
+      terms: termDefs.map((t) => ({ ...t, cls: 'nav' + (st.view === 'term' && st.term === t.id ? ' active' : ''), open: () => this.setState({ view: 'term', term: t.id }),
+        dot: 'margin-left: auto; width: 6px; height: 6px; border-radius: 50%; flex: none; background: ' + (t.running ? '#5BD49A' : 'transparent') })),
+      term: { ...curTerm, statusDot: 'width: 7px; height: 7px; border-radius: 50%; background: ' + (curTerm.running ? '#5BD49A' : '#8C8C96') + '; box-shadow: 0 0 0 3px ' + (curTerm.running ? 'rgba(91,212,154,.15)' : 'transparent') },
+      newTerm: () => this.setState({ view: 'term', term: 't1' }),
+    };
+
+    // ---- Data sources ----
+    const ENV = { Prod: ['rgba(242,107,107,.12)', '#F59A9A'], Sandbox: ['rgba(142,149,255,.12)', '#AEB3FF'], Local: ['rgba(180,180,188,.08)', '#B4B4BC'] };
+    const envChip = (e) => 'height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; line-height: 22px; font-weight: 500; background: ' + ENV[e][0] + '; color: ' + ENV[e][1];
+    const th = (n, num) => ({ name: n, style: 'text-align: ' + (num ? 'right' : 'left') + '; padding: 10px 14px; font-size: 12px; font-weight: 500; color: var(--t3); border-bottom: 1px solid var(--line); white-space: nowrap' });
+    const tdS = (num, last) => 'padding: 9px 14px; white-space: nowrap; text-align: ' + (num ? 'right' : 'left') + '; color: var(--t1); ' + (last ? '' : 'border-bottom: 1px solid var(--line)');
+    const mkRows = (rows, numCols) => rows.map((r, ri) => ({ cells: r.map((v, ci) => ({ v, style: tdS(numCols.includes(ci), ri === rows.length - 1) })) }));
+    const srcDefs = [
+      { id: 'lake', name: 'Lakehouse', env: 'Prod', type: 'Trino', access: 'Read-only', via: 'Managed by KwikScout — masked personal data, 7-day windows.', conn: 'Connected · 41 ms', schemaLabel: 'gk_lakehouse_silver',
+        tables: [{ name: 'core_orders', note: '' }, { name: 'core_cart', note: '' }, { name: 'merchants_master', note: 'gold' }, { name: 'gke_events_enriched_gokwik', note: '' }, { name: 'unified_orders', note: 'gold' }],
+        question: 'Orders per hour for BearHouse today, and how many used Nector coins.', answer: 'BearHouse is merchant 2518 in core_orders. Coin orders carry a nector_ coupon code.',
+        lang: 'SQL · Trino', guard: 'read-only · limit 500 · 30 s timeout',
+        sql: "SELECT date_trunc('hour', created_at) AS hour,\n       count(*) AS orders,\n       count_if(coupon_code LIKE '%nector_%') AS with_coins\nFROM lakehouse.gk_lakehouse_silver.core_orders\nWHERE merchant_id = 2518\n  AND created_at >= TIMESTAMP '2026-11-28 13:00:00'\nGROUP BY 1\nORDER BY 1",
+        cols: [th('hour (UTC)'), th('orders', true), th('with_coins', true), th('share', true)],
+        rows: mkRows([['13:00', '227', '69', '30%'], ['14:00', '251', '66', '26%'], ['15:00', '286', '73', '26%'], ['16:00', '235', '62', '26%']], [1, 2, 3]),
+        meta: '4 rows · 0.9 s · nothing personal in these columns', cli: '' },
+      { id: 'coredb', name: 'core-db', env: 'Prod', type: 'Postgres', access: 'Read-only', via: 'Managed by KwikScout — orders and carts are blocked; use the lakehouse.', conn: 'Connected · 22 ms', schemaLabel: 'public',
+        tables: [{ name: 'merchant_config', note: '' }, { name: 'discount_details', note: '' }, { name: 'cart_upsell', note: '' }, { name: 'checkout_links', note: '' }, { name: 'orders', note: 'blocked' }],
+        question: 'What loyalty setup does BearHouse have?', answer: 'BearHouse\'s merchant ID is 19g6ilrakbtgp; loyalty settings live in merchant_config.',
+        lang: 'SQL · Postgres', guard: 'read-only transaction · limit 500 · 10 s timeout',
+        sql: "SELECT id, loyalty_app,\n       custom_config->'enable_earned_loyalty_points' AS earned_points\nFROM merchant_config\nWHERE id = '19g6ilrakbtgp'",
+        cols: [th('id'), th('loyalty_app'), th('earned_points')], rows: mkRows([['19g6ilrakbtgp', 'nector', '{"enabled": true, "source": "nector"}']], []), meta: '1 row · 38 ms', cli: '' },
+      { id: 'sandbox', name: 'Sandbox core DB', env: 'Sandbox', type: 'Postgres', access: 'Read & write (confirm each)', via: 'Your credentials · password in Keychain · via SSH tunnel', conn: 'Connected · 64 ms', schemaLabel: 'public',
+        tables: [{ name: 'merchant_config', note: '' }, { name: 'orders', note: '' }, { name: 'cart', note: '' }, { name: 'discount_details', note: '' }],
+        question: 'Which sandbox merchants have Nector configured?', answer: 'Here\'s the query — read-only, so it runs without confirmation.',
+        lang: 'SQL · Postgres', guard: 'read query · limit 500',
+        sql: "SELECT id, loyalty_app\nFROM merchant_config\nWHERE loyalty_app = 'nector'\nORDER BY id",
+        cols: [th('id'), th('loyalty_app')], rows: mkRows([['19gsbx01test', 'nector'], ['19gsbx07qa', 'nector']], []), meta: '2 rows · 71 ms', cli: '' },
+      { id: 'redis', name: 'Checkout Redis', env: 'Prod', type: 'Redis', access: 'Read commands only', via: 'Your credentials · token in Keychain', conn: 'Connected · 3 ms', schemaLabel: 'Key families',
+        tables: [{ name: 'fe_cart:*', note: '' }, { name: 'nector_coins_list_*', note: '' }, { name: 'bull:abc-events:*', note: '' }, { name: 'stop_shopify_cart_*', note: '' }],
+        question: 'How many Nector low-balance cache entries exist right now?', answer: 'I\'ll count with SCAN (KEYS is blocked on prod) and sample one TTL.',
+        lang: 'Redis', guard: 'read commands only · SCAN, no KEYS',
+        sql: 'SCAN 0 MATCH nector_coins_list_low_balance_v2:* COUNT 1000   (repeated)\nTTL <first match>',
+        cols: [th('result'), th('value', true)], rows: mkRows([['matching keys', '1,214'], ['sample TTL', '212 s']], [1]), meta: '38 SCAN pages · 0.4 s', cli: '' },
+    ];
+    const curSrcDef = srcDefs.find((d) => d.id === st.src) || srcDefs[0];
+    const sources = srcDefs.map((d) => ({ ...d, envShort: d.env === 'Prod' ? 'prod' : d.env === 'Sandbox' ? 'sbx' : 'local',
+      envStyle: 'margin-left: auto; flex: none; font-size: 11px; font-weight: 500; color: ' + ENV[d.env][1],
+      cls: 'nav' + (st.view === 'data' && st.src === d.id ? ' active' : ''), open: () => this.setState({ view: 'data', src: d.id, ran: true }) }));
+    const TYPES = ['Postgres', 'MySQL', 'Redis', 'ClickHouse', 'MongoDB', 'Trino'];
+    const pickType = st.addType || 'Postgres';
+    const CLI = { Postgres: 'psql "host=<host> port=5432 dbname=<db> user=<user> sslmode=require"\n# password read from Keychain at run time', MySQL: 'mysql -h <host> -P 3306 -u <user> -p <db>\n# password read from Keychain at run time', Redis: 'redis-cli -h <host> -p 6379 --tls\n# AUTH token read from Keychain at run time', ClickHouse: 'clickhouse-client --host <host> --secure --user <user> --database <db>\n# password read from Keychain at run time', MongoDB: 'mongosh "mongodb+srv://<user>@<host>/<db>"\n# password read from Keychain at run time', Trino: 'trino --server https://<host> --user <user> --catalog <catalog>\n# password read from Keychain at run time' };
+    const dataVals = {
+      sources, src: { ...curSrcDef, envChip: envChip(curSrcDef.env), connDot: 'width: 7px; height: 7px; border-radius: 50%; background: #5BD49A; box-shadow: 0 0 0 3px rgba(91,212,154,.15)' },
+      ran: st.ran !== false, runLabel: 'Run', runQuery: () => this.setState({ ran: true }),
+      addSource: () => this.setState({ view: 'add', tested: false }),
+      types: TYPES.map((n) => ({ name: n, on: n === pickType, pick: () => this.setState({ addType: n }),
+        style: 'height: 32px; padding: 0 14px; border-radius: 8px; cursor: pointer; font-size: 13px; border: 1px solid ' + (n === pickType ? '#4B50A0' : 'var(--line-strong)') + '; background: ' + (n === pickType ? 'var(--accent-soft)' : 'transparent') + '; color: ' + (n === pickType ? '#D6D8FF' : 'var(--t2)') })),
+      fields: [
+        { label: 'Name', ph: 'Sandbox core DB', type: 'text', hint: 'How it shows in the sidebar' },
+        { label: 'Environment', ph: 'Sandbox', type: 'text', hint: 'Prod sources are forced read-only' },
+        { label: 'Host', ph: 'db.sandbox.internal', type: 'text', hint: 'Or a localhost tunnel' },
+        { label: 'Port', ph: '5432', type: 'text', hint: '' },
+        { label: 'Database', ph: 'checkout', type: 'text', hint: '' },
+        { label: 'User', ph: 'readonly_user', type: 'text', hint: 'A read-only user is best' },
+        { label: 'Password', ph: '••••••••', type: 'password', hint: 'Saved to macOS Keychain' },
+        { label: 'SSH tunnel', ph: 'bastion.gokwik.internal (optional)', type: 'text', hint: 'Uses your ~/.ssh keys' },
+      ],
+      cliPreview: CLI[pickType],
+      testConn: () => this.setState({ tested: true }), testLabel: st.tested ? 'Tested' : 'Test connection',
+      testNote: st.tested ? 'Connected in 64 ms · read-only user detected' : 'Test before saving',
+      testStyle: 'font-size: 13px; color: ' + (st.tested ? '#5BD49A' : 'var(--t3)'),
+    };
+    const kpi = (value, label, color) => ({ value, label, numStyle: 'font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -.02em; color: ' + color });
+    return {
+      groups, sel, chats, chatThread, chatSession: cur.session,
+      kpis: [kpi('7', 'new', 'var(--t1)'), kpi('2', 'recovered', '#5BD49A'), kpi('2', 'not ours', 'var(--t3)')],
+      ...dataVals,
+      ...termVals,
+      isTerm: st.view === 'term',
+      pageTitle: st.view === 'chat' ? cur.title : st.view === 'data' ? dataVals.src.name : st.view === 'add' ? 'New data source' : st.view === 'term' ? termVals.term.name : 'Issues',
+      isList: st.view === 'list', isIssue: st.view === 'issue', notIssue: st.view !== 'issue', isChat: st.view === 'chat', isData: st.view === 'data', isAdd: st.view === 'add',
+      goIssues: () => this.setState({ view: 'list' }),
+      newChat: () => this.setState({ view: 'chat', chat: 'new' }),
+      navIssuesClass: 'nav' + (st.view !== 'chat' ? ' active' : ''),
+      editing: st.edit, notEditing: !st.edit, editLabel: st.edit ? 'Done editing' : 'Edit',
+      toggleEdit: () => this.setState({ edit: !st.edit }),
+      traceOpen: st.trace, toggleTrace: () => this.setState({ trace: !st.trace }),
+      chevronStyle: 'transition: transform .15s; transform: rotate(' + (st.trace ? '90deg' : '0deg') + ')',
+      showAway: st.away,
+      meters: [meter('Claude 5h', 31, 'Resets 06:10'), meter('Claude 7d', 52, 'Resets Tue'), meter('Codex 30d', 63, 'Resets Dec 26')],
+      watcherOn: on,
+      watcherText: on ? 'Watching' : 'Watcher off',
+      watcherShort: on ? 'watching, next check 21:52' : 'watcher off',
+      refreshLabel: st.refreshed ? 'Up to date' : 'Refresh',
+      refresh: () => this.setState({ refreshed: true }),
+      toggleWatcher: () => this.setState({ watcherOn: !on }),
+      trackStyle: 'width: 28px; height: 16px; border-radius: 999px; position: relative; display: inline-block; flex: none; transition: background .2s; background: ' + (on ? '#5BD49A' : '#34343C'),
+      knobStyle: 'position: absolute; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #FFFFFF; transition: left .2s; box-shadow: 0 1px 2px rgba(0,0,0,.4); left: ' + (on ? '14px' : '2px'),
+    };
+  }
+}
+</script>
+</body>
+</html>

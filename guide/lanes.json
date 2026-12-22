@@ -1,0 +1,62 @@
+{
+  "you": {
+    "name": "You",
+    "color": "#F2F2F4",
+    "what": "You, in the browser."
+  },
+  "ui": {
+    "name": "Console UI",
+    "color": "#8E95FF",
+    "what": "The React app served by the server (web/src)."
+  },
+  "server": {
+    "name": "Server",
+    "color": "#B4B4BC",
+    "what": "Fastify on 127.0.0.1:4310: routes, watcher, investigator, executor, wrap-up."
+  },
+  "store": {
+    "name": "SQLite store",
+    "color": "#F0B35A",
+    "what": "data/console.db (node:sqlite, WAL, chmod 600)."
+  },
+  "claude": {
+    "name": "claude -p run",
+    "color": "#C9A2FF",
+    "what": "A headless Claude Code process (stream-json), one per run, in its own process group."
+  },
+  "kwikscout": {
+    "name": "KwikScout",
+    "color": "#5BD49A",
+    "what": "The KwikScout plugin MCP servers: db, signoz, apis, shopify, atlassian, knowledge, ops."
+  },
+  "jira": {
+    "name": "Jira",
+    "color": "#6AA8FF",
+    "what": "The claude.ai Atlassian connector (gokwik.atlassian.net)."
+  },
+  "slack": {
+    "name": "Slack",
+    "color": "#E58FD0",
+    "what": "The claude.ai Slack connector."
+  },
+  "skill": {
+    "name": "checkout-oncall skill",
+    "color": "#A6E36B",
+    "what": "~/.claude/skills/checkout-oncall — the oncall knowledge, its own local git repo."
+  },
+  "tmux": {
+    "name": "tmux",
+    "color": "#7FD6D0",
+    "what": "tmux sessions named ws-<slug>; independent of the server process."
+  },
+  "git": {
+    "name": "Console repo",
+    "color": "#9FB4C8",
+    "what": "Workstation's own git repo: your branch u/<login> on GitHub (main is the owner's); Update brings main in."
+  },
+  "devskill": {
+    "name": "checkout-dev skill",
+    "color": "#A6E36B",
+    "what": "~/.claude/skills/checkout-dev — how you develop; its own local git repo, created by the server at startup."
+  }
+}

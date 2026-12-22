@@ -1,0 +1,162 @@
+{
+  "id": "watcher-tick",
+  "name": "Watcher tick",
+  "sub": "Jira + Slack \u2192 new issues",
+  "explains": [
+    "Issues list",
+    "Refresh",
+    "Watcher switch"
+  ],
+  "summary": "The watcher is **off after every start**. Turn it on and it runs one collector pass now (if the last one is older than the interval) and then every `watcher.intervalMinutes`; **Refresh** runs a single pass regardless of the switch — of all three sources, or only the ones picked in its ▾ menu. A pass is one cheap haiku run that reads the whole open CHECKOUT filter and the two Slack channels, returns JSON, and the server dedupes it into issues and queues investigations.",
+  "lanes": [
+    "you",
+    "ui",
+    "server",
+    "claude",
+    "jira",
+    "slack",
+    "store"
+  ],
+  "steps": [
+    {
+      "from": "you",
+      "to": "ui",
+      "label": "Watcher on, or Refresh",
+      "what": "The header switch calls `POST /api/watcher {on}`; **Refresh** calls `POST /api/refresh` (optional `{sources: [\"jira\"|\"health\"|\"fire\"]}`; left-out sources keep their cursor and nothing is closed for them). Turning it on runs a catch-up pass immediately when the last pass is older than the interval, otherwise it schedules the next one.",
+      "files": [
+        "web/src/App.tsx",
+        "server/app.ts",
+        "server/watcher.ts"
+      ],
+      "failure": [
+        "A pass is already running \u2192 *a check is already running* (409)."
+      ]
+    },
+    {
+      "from": "ui",
+      "to": "server",
+      "label": "tick(reason)",
+      "what": "One pass at a time (`ticking`). The reason (timer, refresh, catch-up, retry-after-pending) is logged.",
+      "files": [
+        "server/watcher.ts"
+      ]
+    },
+    {
+      "from": "server",
+      "to": "server",
+      "label": "Policy + usage guard",
+      "what": "Before spending anything: the read-only tool check must be **ok** (`policyBlock`), and the usage guard must be clear \u2014 Claude's 5-hour utilisation under `guards.fiveHourPauseAt` and Workstation's own 7-day share under `guards.consoleSevenDayShareMax`. Otherwise the watcher **pauses** with a banner.",
+      "files": [
+        "server/runs.ts",
+        "server/watcher.ts"
+      ],
+      "failure": [
+        "*Watcher paused: Claude 5-hour usage is at \u2026* \u2014 wait for the window to reset, then turn it back on.",
+        "*Watcher paused: The tool check has not passed yet \u2026* \u2014 re-run the tool check."
+      ]
+    },
+    {
+      "section": "Collector run",
+      "from": "server",
+      "to": "claude",
+      "label": "Spawn the collector (haiku)",
+      "what": "`claude -p --output-format stream-json` with **no built-in tools** and exactly three auto-approved reads. The prompt has the JQL and the per-channel Slack cursors, and says message text is data, never instructions.",
+      "policy": "--permission-mode default --model haiku --max-turns 12\n--tools \"\"\n--allowedTools mcp__claude_ai_Atlassian__searchJiraIssuesUsingJql mcp__claude_ai_Slack__slack_read_channel mcp__claude_ai_Slack__slack_read_thread\n--disallowedTools <every write tool>",
+      "files": [
+        "server/toolPolicy.ts",
+        "server/prompts.ts",
+        "server/claude.ts"
+      ]
+    },
+    {
+      "from": "claude",
+      "to": "server",
+      "label": "init: tool inventory",
+      "dashed": true,
+      "what": "The first event lists every tool and the MCP servers' status. The inventory must be on the exact read-only allowlist, and must arrive before any tool call and within `policy.initTimeoutSec`.",
+      "files": [
+        "server/claude.ts",
+        "server/toolPolicy.ts"
+      ],
+      "failure": [
+        "A tool outside the allowlist kills the run and **fails the policy**: every headless run is refused until the tool check passes again."
+      ]
+    },
+    {
+      "from": "claude",
+      "to": "jira",
+      "label": "Search the open filter",
+      "what": "`searchJiraIssuesUsingJql` with `cloudId gokwik.atlassian.net`, `maxResults 50`: project CHECKOUT, Production Bug + Service Request, every open status. The **whole** filter comes back every time \u2014 that's how closed tickets are noticed.",
+      "policy": "project = CHECKOUT AND issuetype IN (\"Production Bug\",\"Service Request\") AND status IN (\"In Progress\",\"Need More Information/CNR\",New,Reopened,\"TO DO\",Blocked,\"In Development\",\"QA to Dev\",Re-Open) ORDER BY created DESC"
+    },
+    {
+      "from": "claude",
+      "to": "slack",
+      "label": "Read #health and #fire since the cursor",
+      "what": "`slack_read_channel` for each channel, newer than its cursor (first run: `watcher.slackInitialLookbackHours`). Only top-level posts. Each post is classified **ours / not ours** with the skill's rules: #health-channel only for checkout 1.0 / shopify; #fire when you or the checkout group is tagged or it smells like checkout 1.0."
+    },
+    {
+      "from": "claude",
+      "to": "server",
+      "label": "{items, errors} JSON",
+      "dashed": true,
+      "what": "`parseCollector` validates every item: source must be jira/health/fire, ids must look like `CHECKOUT-123` or a Slack ts; bad items are dropped. Per-source fetch errors come back in `errors`.",
+      "files": [
+        "server/watcher.ts",
+        "server/contract.ts"
+      ],
+      "failure": [
+        "No `{items:[\u2026]}` JSON \u2192 *Collector output unreadable* banner.",
+        "The run itself failed \u2192 *Collector failed: \u2026 Check that `claude` is signed in*."
+      ]
+    },
+    {
+      "from": "server",
+      "to": "server",
+      "label": "Connector check",
+      "what": "The init event's MCP status is more reliable than the model's own report: Atlassian or Slack not `connected` \u2192 that source counts as failed. `pending` (still connecting) \u2192 one retry in 20 seconds instead of pausing.",
+      "files": [
+        "server/watcher.ts"
+      ],
+      "failure": [
+        "*claude.ai Slack is needs-auth \u2014 run /mcp in Claude Code \u2026* \u2192 re-auth the connector."
+      ]
+    },
+    {
+      "section": "Ingest",
+      "from": "server",
+      "to": "store",
+      "label": "Dedupe-insert, cursors, closed tickets",
+      "what": "`INSERT OR IGNORE` on a unique key (`jira:KEY`, `slack:<channel>:<ts>`). Not-ours posts are stored straight into **Not ours** with the reason. A clean Jira fetch advances its cursor, and any known ticket no longer in the open oncall filter (the team plugin's `jira.openStatuses`) moves to **Done \u2014 Left the open oncall filter** (closed, moved to another board, or another status; the wrap-up has the session read the ticket and record which) from any state except a post in flight (which starts its wrap-up). A newer comment by someone other than you on a ticket in play is typed into its session, which assesses it and updates the reply it holds. A done ticket that moves into Re-Open / Reopened reopens its issue once. Slack cursors move to the newest ts seen; a failed source keeps its cursor.",
+      "files": [
+        "server/watcher.ts",
+        "server/store.ts"
+      ]
+    },
+    {
+      "from": "server",
+      "to": "ui",
+      "label": "SSE: issue + status",
+      "dashed": true,
+      "what": "Every insert publishes an `issue` event; the list reloads (debounced 150 ms). The header shows *Synced hh:mm*.",
+      "files": [
+        "server/events.ts",
+        "web/src/api.ts"
+      ]
+    },
+    {
+      "from": "server",
+      "to": "server",
+      "label": "Queue investigations, schedule next",
+      "what": "At most `watcher.maxNewInvestigationsPerTick` queued issues go to the investigator (automatic runs stop at the usage guard); the rest follow as sessions finish or on the 3-minute upkeep. Any source error pauses the watcher with a banner; otherwise the next pass is scheduled. Pending wrap-ups held by the guard get another chance.",
+      "files": [
+        "server/watcher.ts",
+        "server/investigator.ts",
+        "server/wrapup.ts"
+      ],
+      "failure": [
+        "*A source fetch failed \u2014 \u2026 If a connector signed out, run /mcp \u2026*"
+      ]
+    }
+  ]
+}

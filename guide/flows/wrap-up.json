@@ -1,0 +1,67 @@
+{
+  "id": "wrap-up",
+  "name": "Wrap-up",
+  "sub": "Done \u2192 the issue session grades and updates the skill",
+  "explains": [
+    "Wrap-up line on done issues"
+  ],
+  "summary": "When an issue reaches **done** (posted and verified, or closed in Jira), Workstation types the wrap-up prompt into the issue's own session. The session has the whole story and full tools: it grades the KwikScout investigation on the L1 analysis only, updates the checkout-oncall skill following its maintenance.md, commits in the skill repo, and files console problems with `console_feedback`. The issue page shows *Wrap-up sent to the session*; the details are in the conversation.",
+  "lanes": [
+    "store",
+    "server",
+    "tmux",
+    "claude",
+    "kwikscout",
+    "skill"
+  ],
+  "steps": [
+    {
+      "from": "store",
+      "to": "server",
+      "label": "Issue reaches done",
+      "what": "Every path into done (posted and verified, closed in Jira, marked by you) calls the wrap-up once per reply version.",
+      "files": [
+        "server/wrapup.ts",
+        "server/store.ts"
+      ]
+    },
+    {
+      "from": "server",
+      "to": "tmux",
+      "label": "Type the wrap-up into the session",
+      "what": "The prompt goes into the issue session through a tmux buffer (resumed first if it was stopped). No session \u2192 *No wrap-up*.",
+      "files": [
+        "server/sessions/service.ts",
+        "server/sessions/prompts.ts"
+      ]
+    },
+    {
+      "from": "claude",
+      "to": "kwikscout",
+      "label": "grade_investigation",
+      "what": "L1 only: facts, numbers, cause, verdict. Reply wording changes are preferences for the skill, not grade penalties.",
+      "files": [
+        "server/sessions/prompts.ts"
+      ]
+    },
+    {
+      "from": "claude",
+      "to": "skill",
+      "label": "Update and commit the skill",
+      "what": "Follows maintenance.md, records every wording change as a preference, commits `skill: \u2026 (from KEY)` in the skill repo.",
+      "files": [
+        "server/team.ts"
+      ]
+    },
+    {
+      "from": "claude",
+      "to": "server",
+      "label": "console_feedback",
+      "dashed": true,
+      "what": "Console problems from the conversation go to the Feedback page for the Maintainer.",
+      "files": [
+        "server/sessions/mcp.ts"
+      ]
+    }
+  ]
+}

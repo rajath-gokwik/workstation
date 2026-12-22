@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRs & reviews — design</title>
+<style>
+:root{color-scheme:dark;--bg:#09090B;--s1:#0E0E11;--s2:#131317;--hov:#17171C;--sel:#1C1C22;--line:#1E1E24;--line2:#2B2B33;--t1:#F2F2F4;--t2:#B4B4BC;--t3:#8C8C96;--acc:#8E95FF;--accs:rgba(142,149,255,.13);--ok:#5BD49A;--warn:#F0B35A;--bad:#F26B6B;--sans:-apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif;--mono:'SF Mono',ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t1);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 32px 56px}
+h1{font-size:30px;letter-spacing:-.02em;margin:0 0 4px}
+.lead{color:var(--t2);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:1fr 300px;gap:20px}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:10px}
+.insp{padding:16px;position:sticky;top:16px;align-self:start}
+.insp h3{margin:0 0 6px;font-size:15px}.insp p{margin:0 0 8px;color:var(--t2)}
+.mono{font-family:var(--mono);font-size:12px}
+.page{padding:20px 22px}
+.sec{margin-bottom:22px}
+.sech{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.sech h4{margin:0;font-size:12px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em}
+.sech .src{font-size:12px;color:var(--t3)}
+.sech .sp{flex:1}
+.head,.row{display:grid;align-items:center;gap:12px;padding:7px 10px;border-radius:7px}
+.mine{grid-template-columns:90px 1fr 92px 120px 36px}
+.rev{grid-template-columns:96px 1fr 110px 150px 84px}
+.head{color:var(--t3);font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding-top:0;padding-bottom:4px}
+.row{cursor:pointer;border:1px solid transparent}
+.row:hover{background:var(--hov)}.row.sel{border-color:var(--acc);background:var(--accs)}
+.ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--t2);white-space:nowrap}
+.warn{color:var(--warn);border-color:rgba(240,179,90,.4)}.ok{color:var(--ok);border-color:rgba(91,212,154,.4)}.bad{color:var(--bad);border-color:rgba(242,107,107,.4)}.acc{color:var(--acc);border-color:rgba(142,149,255,.4)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.btn{font:inherit;font-size:12px;padding:3px 10px;border-radius:6px;background:var(--s2);border:1px solid var(--line2);color:var(--t1);cursor:pointer;justify-self:end}
+.btn.p{background:var(--acc);color:#0b0b10;border-color:var(--acc)}
+.age{color:var(--t3);font-size:12px;text-align:right}
+.dev{color:var(--t2);font-size:13px}
+.sub{color:var(--t3);font-size:12px;display:block}
+.add{display:none;gap:8px;margin:0 0 8px}
+.add.on{display:flex}
+.add input{flex:1;background:var(--s2);border:1px solid var(--line2);border-radius:8px;padding:7px 10px;color:var(--t1);font:inherit;font-size:13px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}
+.facts .card{padding:14px 16px}.facts b{display:block;margin-bottom:4px}.facts span{color:var(--t2);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>PRs &amp; reviews</h1>
+  <p class="lead">Two lists. My PRs from GitHub. Reviews from the sprint board, plus anything you add. Click a row.</p>
+
+  <div class="grid">
+    <div class="card page">
+      <div class="sec">
+        <div class="sech"><h4>My PRs · 3</h4><span class="src">GitHub · created by you · open</span></div>
+        <div class="head mine"><span>PR</span><span>Title</span><span>CI</span><span>Review</span><span></span></div>
+        <div class="row mine" data-i="m1"><span class="mono">pdp#851</span><span class="ttl">CHECKOUT-30664: fresh checkout session on Logout</span><span><span class="chip bad">failing</span></span><span><span class="chip warn">changes asked</span></span><span class="age">2d</span></div>
+        <div class="row mine" data-i="m2"><span class="mono">pdp#8xx</span><span class="ttl">CHECKOUT-29719: zero value order for rewards</span><span><span class="chip ok">passing</span></span><span><span class="chip">waiting</span></span><span class="age">4d</span></div>
+        <div class="row mine" data-i="m3"><span class="mono">api#1xxx</span><span class="ttl">fix: …</span><span><span class="chip ok">passing</span></span><span><span class="chip ok">approved</span></span><span class="age">1d</span></div>
+      </div>
+
+      <div class="sec">
+        <div class="sech"><h4>Reviews · 8</h4><span class="src">Board 24 · Code Review · assigned to you</span><span class="sp"></span><button class="btn" id="addbtn" data-i="add">+ Add</button></div>
+        <div class="add" id="addrow"><input placeholder="PR link or ticket key (CHECKOUT-123)" data-i="add"><button class="btn p">Add</button></div>
+        <div class="head rev"><span>Ticket</span><span>Title</span><span>Dev</span><span>Dev's PR</span><span></span></div>
+        <div class="row rev" data-i="r1"><span class="mono">30151</span><span class="ttl">Standardise error handling across checkout<span class="sub">pdp#869 · api#16xx</span></span><span class="dev">Dev A</span><span><span class="chip ok">CI passing</span></span><button class="btn p">Review</button></div>
+        <div class="row rev" data-i="r2"><span class="mono">30801</span><span class="ttl">[Review/Release] Agentic Checkout MCP<span class="sub">pushed since your review</span></span><span class="dev">Dev B</span><span><span class="chip warn">new commits</span></span><button class="btn">Open</button></div>
+        <div class="row rev" data-i="r3"><span class="mono">30638</span><span class="ttl">Unlock picker doubles gift qty<span class="sub">pdp#…</span></span><span class="dev">Dev C</span><span><span class="chip bad">CI failing</span></span><button class="btn p">Review</button></div>
+        <div class="row rev" data-i="r4"><span class="mono">30761</span><span class="ttl">FE Build Optimisations</span><span class="dev">Dev C</span><span><span class="chip">no PR linked</span></span><button class="btn">Link PR</button></div>
+        <div class="row rev" data-i="r5"><span class="mono">pdp#9xx</span><span class="ttl">Added by you<span class="sub">manual</span></span><span class="dev">Dev D</span><span><span class="chip">draft</span></span><button class="btn p">Review</button></div>
+        <div class="row rev" data-i="r6" style="opacity:.5"><span class="mono">30180</span><span class="ttl">Dashboard audit fixes II</span><span class="dev">Dev E</span><span><span class="chip ok">you approved</span></span><button class="btn">Open</button></div>
+      </div>
+    </div>
+    <div class="card insp" id="insp"><h3>Click a row</h3><p>Each row and button says what it shows and what it does.</p></div>
+  </div>
+
+  <div class="facts">
+    <div class="card" data-i="f1"><b>Board link stays the same</b><span>Board 24 holds every sprint (S3, S4, S5, now S6, 7–21 Dec). The page reads "open sprint on board 24", so nothing changes when a sprint rolls over.</span></div>
+    <div class="card"><b>How Jira is read</b><span>A small read-only background run (the server has no Jira token), every 30 min and on Refresh.</span></div>
+    <div class="card"><b>When a row leaves</b><span>PR merged or closed, or the ticket leaves Code Review. Added rows: same, or ×.</span></div>
+  </div>
+</div>
+<script>
+const INFO={
+ m1:['Your PR needs you','Created by you on GitHub. CI and review state from GitHub. Rows that need you (failing CI, changes asked) sort first. Click opens the PR, or its session if one exists.'],
+ m2:['Waiting for review','Oldest first, so you know whom to nudge.'],
+ m3:['Approved','Ready to merge. Leaves the list once merged.'],
+ add:['+ Add','Paste a PR link or a ticket key. It joins Reviews with a "manual" mark and stays until the PR merges or you remove it.'],
+ r1:['Review to do','From board 24: Code Review, assigned to you (the team hands the ticket to its reviewer). Its PRs are found by the ticket key. Dev = the PR author; Dev\'s PR = how their PR stands (CI, draft, new commits). Review starts a review session.'],
+ r2:['New commits','You reviewed; the dev pushed again. Open goes to the review session, which re-reviews the new commits.'],
+ r3:['Dev\'s CI failing','Visible before you spend time reviewing.'],
+ r4:['No PR linked','The ticket key isn\'t in any PR title, body or branch. Link PR attaches one by hand.'],
+ r5:['Added by you','A PR or ticket you pasted with + Add.'],
+ r6:['You approved','Stays dimmed until the ticket leaves Code Review.'],
+ f1:['Sprint rollover','Checked 10 Dec: closed sprints S3–S5 and active S6 all have boardId 24.'],
+};
+const insp=document.getElementById('insp');
+document.querySelectorAll('[data-i]').forEach(el=>el.addEventListener('click',e=>{
+  document.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));
+  if(el.classList.contains('row'))el.classList.add('sel');
+  const [h,p]=INFO[el.dataset.i]||['',''];insp.innerHTML=`<h3>${h}</h3><p>${p}</p>`;
+}));
+document.getElementById('addbtn').addEventListener('click',()=>{const r=document.getElementById('addrow');r.classList.toggle('on');r.querySelector('input').focus();});
+</script>
+</body>
+</html>

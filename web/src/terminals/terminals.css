@@ -1,0 +1,20 @@
+/* Terminals + Feedback: only what the shared styles.css doesn't have. Same tokens. */
+@keyframes oc-fade{from{opacity:0}to{opacity:1}}
+.oc-input{display:flex;align-items:center;height:38px;padding:0 12px;box-sizing:border-box}
+.oc-input input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:var(--t1);font-family:var(--sans);font-size:14px}
+.oc-input input.mono{font-family:var(--mono);font-size:13px}
+.oc-choice{height:32px;padding:0 14px;border-radius:8px;cursor:pointer;font-size:13px;border:1px solid var(--line-strong);background:transparent;color:var(--t2);display:inline-flex;align-items:center;gap:8px;transition:background .15s,border-color .15s,color .15s}
+.oc-choice:hover{color:var(--t1);background:var(--hover)}
+.oc-choice[aria-checked="true"]{border-color:#4B50A0;background:var(--accent-soft);color:#D6D8FF}
+.oc-folders{max-height:216px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#060608;padding:4px}
+.oc-folder{width:100%;height:30px;padding:0 10px;border:0;border-radius:6px;background:transparent;display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;color:var(--t2);cursor:pointer;text-align:left}
+.oc-folder:hover,.oc-folder.cursor{background:var(--hover);color:var(--t1)}
+.oc-folder[aria-selected="true"]{background:var(--selected);color:var(--t1)}
+.oc-term{position:relative;flex:1;min-height:420px;background:#050506;border-color:#1A1A20;padding:12px 4px 8px 14px;overflow:hidden;display:flex}
+.oc-term .xterm{flex:1;height:100%}
+.oc-term .xterm-viewport{background:#050506!important;scrollbar-width:thin;scrollbar-color:#2B2B33 transparent}
+.oc-term-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(5,5,6,.78);backdrop-filter:blur(1px);text-align:center;padding:24px;font-size:13px;color:var(--t2)}
+.oc-report{position:fixed;right:16px;bottom:16px;z-index:40;height:28px;padding:0 11px;border-radius:999px;border:1px solid var(--line-strong);background:rgba(19,19,23,.88);backdrop-filter:blur(6px);color:var(--t3);font-size:12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;opacity:.72;transition:opacity .15s,color .15s,border-color .15s}
+.oc-report:hover,.oc-report:focus-visible{opacity:1;color:var(--t1);border-color:#363640}
+.oc-tabs{display:inline-flex;gap:2px;padding:2px;border-radius:9px;background:var(--surface);border:1px solid var(--line)}
+.oc-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;padding:8px 14px;border-radius:8px;background:var(--surface-2);border:1px solid var(--line-strong);font-size:13px;color:var(--t1);box-shadow:0 12px 32px -12px rgba(0,0,0,.8);animation:oc-fade .12s ease-out}

@@ -1,0 +1,142 @@
+{
+  "id": "approve-post",
+  "name": "Approve & post",
+  "sub": "Hash-bound approval · dry run or live",
+  "explains": [
+    "Approve button",
+    "Partly done",
+    "Check by hand"
+  ],
+  "summary": "Approving binds the **exact** action, target, text and investigation version with a sha256. The executor recomputes that hash at execution time and refuses if anything changed. With `executor.live: false` (the default) it records the exact tool calls and posts **nothing**. Live, each step is its own claude run that may make exactly one call to exactly one tool with exactly the planned input; success is the tool result plus an independent read-back of the ticket.",
+  "lanes": [
+    "you",
+    "ui",
+    "server",
+    "store",
+    "claude",
+    "jira",
+    "slack"
+  ],
+  "steps": [
+    {
+      "from": "you",
+      "to": "ui",
+      "label": "Edit, then Approve (⌘↵)",
+      "what": "The button label comes from the planned action: **Approve and comment**, **Approve and close** (alert: Not an Issue / Leading Indicators), **Approve, comment and close** (service request: Complete / Information Added) or **Approve and post** (Slack). No executable action → only Copy. On an incident, **Approve all** approves every ready card (each with its own hash) and runs them one after another, stopping at the first that doesn't end done; the rest go back to ready.",
+      "files": [
+        "web/src/IssuePage.tsx",
+        "server/executor.ts"
+      ]
+    },
+    {
+      "from": "ui",
+      "to": "server",
+      "label": "POST approve {action, target, text, inv_version}",
+      "what": "The server checks: the issue is **ready**, `inv_version` is the one you loaded, the action and target equal the planned ones, the text isn't empty.",
+      "files": [
+        "server/app.ts",
+        "server/executor.ts"
+      ],
+      "failure": [
+        "*the investigation changed since you loaded it — reload and review again*",
+        "*action or target changed since you loaded it*",
+        "*issue is approved, not ready* (double click / second tab)"
+      ]
+    },
+    {
+      "from": "server",
+      "to": "store",
+      "label": "Approval + hash",
+      "what": "Stores the approval with `sha256([issue_id, action, target, text, inv_version])` and the dry-run flag, then moves the issue to **approved** (*Approved (dry run)* or *Executing*).",
+      "policy": "approvalHash = sha256(JSON.stringify([issue_id, action, target, text, inv_version]))",
+      "files": [
+        "server/executor.ts",
+        "server/store.ts"
+      ]
+    },
+    {
+      "from": "server",
+      "to": "server",
+      "label": "Claim + re-check the hash",
+      "what": "`claimApproval` flips `pending → executing` with compare-and-set (two callers can't both win), then recomputes the hash from the issue **as it is now**.",
+      "files": [
+        "server/executor.ts"
+      ],
+      "failure": [
+        "Anything changed → approval *refused*, issue back to **ready**: *Approval refused: the reply, target or investigation changed after approval. Review and approve again.*"
+      ]
+    },
+    {
+      "section": "Dry run (default)",
+      "from": "server",
+      "to": "store",
+      "label": "Record the exact calls",
+      "what": "No claude process at all. The planned steps are stored on the approval and a Console message lists them: *Dry run — nothing was posted. Would have done: 1. Assign to you (editJiraIssue) 2. Add the comment …*. Copy the text and post it yourself.",
+      "files": [
+        "server/executor.ts"
+      ]
+    },
+    {
+      "section": "Live (executor.live = true)",
+      "from": "server",
+      "to": "claude",
+      "label": "One run per step, one tool",
+      "what": "Steps follow the skill's jira.md order: assign → comment → transition → resolution. Each runs as `claude -p` with no built-ins and only that tool allowed. The server watches the stream: one call, that tool, canonical-equal input — anything else kills the run.",
+      "policy": "--model haiku --max-turns 4 --tools \"\"\n--allowedTools <the step's tool, e.g. mcp__claude_ai_Atlassian__addCommentToJiraIssue>\n--disallowedTools <every other write>\nonToolUse: calls === 1 && name === tool && canonical(input) === canonical(planned)",
+      "files": [
+        "server/executor.ts",
+        "server/toolPolicy.ts",
+        "server/prompts.ts"
+      ],
+      "failure": [
+        "*refused: tool input differs from the approved step*",
+        "*refused: more than one tool call (…)*",
+        "*no tool call made* — the model's own \"done\" is ignored"
+      ]
+    },
+    {
+      "from": "claude",
+      "to": "jira",
+      "label": "assign → comment → transition → resolution",
+      "what": "Transitions go by name: the ticket's offered transitions are read and the furthest step toward the close status is taken. A plain comment is one step."
+    },
+    {
+      "from": "claude",
+      "to": "slack",
+      "label": "Slack: a reply in the thread",
+      "what": "Slack replies are posted in the thread as you (`slack_send_message` with `thread_ts`), then a separate run reads the thread back (`slack_read_thread`). Done only when the message is found; otherwise it stays Posted, not verified, and Retry check reads again without posting twice."
+    },
+    {
+      "from": "jira",
+      "to": "server",
+      "label": "tool_result",
+      "dashed": true,
+      "what": "Success = that single call's own `tool_result` without an error. The model's summary is never trusted.",
+      "files": [
+        "server/executor.ts"
+      ],
+      "failure": [
+        "*tool error: …* → step failed."
+      ]
+    },
+    {
+      "from": "server",
+      "to": "jira",
+      "label": "Independent read-back",
+      "what": "Another exact-call run with only `getJiraIssue`: the comment with the exact text (whitespace-insensitive, ADF parsed), and for closes the final status and resolution, must all match. For a Slack reply: an exact-call run with only `slack_read_thread` must find the posted message (by its ts or text). Step runs can never reach the KwikScout plugin tools.",
+      "files": [
+        "server/executor.ts"
+      ]
+    },
+    {
+      "from": "server",
+      "to": "store",
+      "label": "done / partial / ready",
+      "what": "All steps ok and verified → **done** (*Posted and verified*, wrap-up starts). Some ok → **partial** with a ✓/✗ step list. None → back to **ready** with *Executor failed: …*. If the server stops mid-execution, the next start marks it **Check by hand** — never retried.",
+      "files": [
+        "server/executor.ts",
+        "server/recovery.ts"
+      ]
+    }
+  ]
+}
