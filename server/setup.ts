@@ -121,7 +121,12 @@ export function apply(ctx: Ctx, input: SetupInput, dryRun = true): { changes: Ch
   fs.mkdirSync(expand(input.notesDir), { recursive: true });
   if (teamDir) {
     fs.mkdirSync(skillsHome, { recursive: true });
-    for (const l of skillLinks(teamDir)) if (linkState(l) === 'missing') fs.symlinkSync(l.to, l.from);
+    for (const l of skillLinks(teamDir)) {
+      if (linkState(l) !== 'missing') continue;
+      // A link left by an old copy that is gone points nowhere: replace it.
+      if (fs.lstatSync(l.from, { throwIfNoEntry: false })?.isSymbolicLink()) fs.unlinkSync(l.from);
+      fs.symlinkSync(l.to, l.from);
+    }
   }
   // Identity and the team apply now; the folders fully on the next restart.
   ctx.config.me = { ...input.me };

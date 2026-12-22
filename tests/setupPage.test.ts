@@ -72,6 +72,14 @@ describe('Setup page: dry run by default', () => {
     expect(by['skill:writing'].ok).toBe(true);
   });
 
+  it('replaces a skill link left by an old copy that was deleted', () => {
+    const { ctx, skills, input } = fresh();
+    fs.mkdirSync(skills, { recursive: true });
+    fs.symlinkSync(path.join(os.tmpdir(), 'gone-old-copy', 'checkout-dev'), path.join(skills, 'checkout-dev'));
+    expect(apply(ctx, input, false).applied).toBe(true);
+    expect(fs.realpathSync(path.join(skills, 'checkout-dev'))).toBe(fs.realpathSync(path.join(input.teamDir, 'skills', 'checkout-dev')));
+  });
+
   it('checks say what is missing on a fresh install', async () => {
     const { ctx } = fresh();
     setSetupExec(async (cmd) => ({ ok: cmd !== 'gh', out: `${cmd} 1.0` }));
