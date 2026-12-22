@@ -18,7 +18,7 @@ echo "== update $MODE $(date '+%F %T')"
 
 repos() { echo app "$APP"; [ -n "$TEAM" ] && git -C "$TEAM" remote get-url origin >/dev/null 2>&1 && echo team "$TEAM"; }
 # Push only your own branch; main is pushed by its owner, by hand.
-push_own() { local b; b=$(git -C "$1" rev-parse --abbrev-ref HEAD); [ "$b" = main ] || git -C "$1" push -q origin "$b"; }
+push_own() { local b; b=$(git -C "$1" rev-parse --abbrev-ref HEAD); [ "$b" = main ] || git -C "$1" push -q origin "$b" 2>/dev/null || echo "$1: $b not pushed (no write access); it stays on this Mac"; }
 rebuild() {
   [ "$1" = "$(git rev-parse HEAD:package-lock.json)" ] || NODE_EXTRA_CA_CERTS="$APP/data/ca.pem" npm ci --no-audit --no-fund
   npm run build

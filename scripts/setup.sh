@@ -24,7 +24,9 @@ own_branch() {
   # An existing branch of yours (here or on GitHub) is reused, never reset.
   git -C "$1" fetch -q origin "$b" 2>/dev/null || true
   git -C "$1" checkout -q "$b" 2>/dev/null || git -C "$1" checkout -q -b "$b"
-  git -C "$1" push -q -u origin "$b" && echo "$1: on your branch $b"
+  echo "$1: on your branch $b"
+  # On a repo you can't write to, the branch stays on this Mac.
+  git -C "$1" push -q -u origin "$b" 2>/dev/null || echo "$1: $b not pushed (no write access to $repo); it stays on this Mac"
 }
 own_branch "$PWD"
 [ -n "${1:-}" ] && own_branch "$1"
