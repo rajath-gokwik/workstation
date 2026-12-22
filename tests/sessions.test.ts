@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -92,9 +93,11 @@ describe('session hook: what needs a keypress, what is refused, everything else 
     expect(c('gh repo delete o/r --yes')).toBe('deny');
   });
   it("Workstation's own repo: your branch pushes without asking; pushing main asks (UPDATE.md)", () => {
-    const repo = path.resolve(import.meta.dirname, '..'); // tests run on a feature branch, never main
-    expect(c('git push', repo)).toBe('allow');
-    expect(c('git push', path.join(repo, 'web'))).toBe('allow');
+    const repo = path.resolve(import.meta.dirname, '..');
+    // A plain push is your own branch's (u/<login>) unless this checkout is the owner's main.
+    const plain = execFileSync('git', ['-C', repo, 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8' }).trim() === 'main' ? 'ask' : 'allow';
+    expect(c('git push', repo)).toBe(plain);
+    expect(c('git push', path.join(repo, 'web'))).toBe(plain);
     expect(c('git push origin main', repo)).toBe('ask');
     expect(c(`cd ${repo} && git push origin HEAD:main`, '/tmp')).toBe('ask');
   });
